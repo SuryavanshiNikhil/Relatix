@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "documentId": "00000000-0000-0000-0000-000000000010",
+  "name": "Relationships",
+  "description": "Relationship fixture",
+  "entities": [
+    {
+      "id": "00000000-0000-0000-0000-000000000011",
+      "name": "Customer",
+      "kind": "strong",
+      "attributes": []
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000012",
+      "name": "Order",
+      "kind": "weak",
+      "attributes": []
+    }
+  ],
+  "relationships": [
+    {
+      "id": "00000000-0000-0000-0000-000000000013",
+      "name": "places",
+      "identifying": true,
+      "endpoints": [
+        {
+          "entityId": "00000000-0000-0000-0000-000000000011",
+          "cardinality": "1",
+          "participation": "optional",
+          "roleLabel": null
+        },
+        {
+          "entityId": "00000000-0000-0000-0000-000000000012",
+          "cardinality": "M",
+          "participation": "mandatory",
+          "roleLabel": "placed order"
+        }
+      ],
+      "attributes": []
+    }
+  ]
+}

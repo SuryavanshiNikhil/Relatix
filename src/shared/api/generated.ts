@@ -20,6 +20,61 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** Attribute */
+        Attribute: {
+            /** @default TEXT */
+            dataType: components["schemas"]["SQLiteAffinity"];
+            /**
+             * Derivationdescription
+             * @default null
+             */
+            derivationDescription: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** @default none */
+            keyStatus: components["schemas"]["KeyStatus"];
+            /** @default simple */
+            kind: components["schemas"]["AttributeKind"];
+            /** Name */
+            name: string;
+            /**
+             * Parentid
+             * @default null
+             */
+            parentId: string | null;
+        };
+        /**
+         * AttributeKind
+         * @enum {string}
+         */
+        AttributeKind: "simple" | "composite" | "multivalued" | "derived";
+        /**
+         * Cardinality
+         * @enum {string}
+         */
+        Cardinality: "1" | "M";
+        /** Entity */
+        Entity: {
+            /** Attributes */
+            attributes?: components["schemas"]["Attribute"][];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** @default strong */
+            kind: components["schemas"]["EntityKind"];
+            /** Name */
+            name: string;
+        };
+        /**
+         * EntityKind
+         * @enum {string}
+         */
+        EntityKind: "strong" | "weak";
         /** HealthResponse */
         HealthResponse: {
             /**
@@ -55,6 +110,81 @@ export interface components {
              * @constant
              */
             status: "ok";
+        };
+        /**
+         * KeyStatus
+         * @enum {string}
+         */
+        KeyStatus: "none" | "primary" | "partial";
+        /**
+         * Participation
+         * @enum {string}
+         */
+        Participation: "optional" | "mandatory";
+        /** Relationship */
+        Relationship: {
+            /** Attributes */
+            attributes?: components["schemas"]["Attribute"][];
+            /** Endpoints */
+            endpoints?: components["schemas"]["RelationshipEndpoint"][];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Identifying
+             * @default false
+             */
+            identifying: boolean;
+            /** Name */
+            name: string;
+        };
+        /** RelationshipEndpoint */
+        RelationshipEndpoint: {
+            /** @default 1 */
+            cardinality: components["schemas"]["Cardinality"];
+            /**
+             * Entityid
+             * Format: uuid
+             */
+            entityId: string;
+            /** @default optional */
+            participation: components["schemas"]["Participation"];
+            /**
+             * Rolelabel
+             * @default null
+             */
+            roleLabel: string | null;
+        };
+        /**
+         * SQLiteAffinity
+         * @enum {string}
+         */
+        SQLiteAffinity: "TEXT" | "INTEGER" | "REAL" | "BLOB" | "NUMERIC";
+        /** SchemaDocument */
+        SchemaDocument: {
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * Documentid
+             * Format: uuid
+             */
+            documentId: string;
+            /** Entities */
+            entities?: components["schemas"]["Entity"][];
+            /** Name */
+            name: string;
+            /** Relationships */
+            relationships?: components["schemas"]["Relationship"][];
+            /**
+             * Schemaversion
+             * @default 1
+             */
+            schemaVersion: number;
         };
     };
     responses: never;

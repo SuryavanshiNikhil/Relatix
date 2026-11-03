@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "documentId": "00000000-0000-0000-0000-000000000030",
+  "name": "Weak Entity",
+  "description": "",
+  "entities": [
+    {
+      "id": "00000000-0000-0000-0000-000000000031",
+      "name": "Owner",
+      "kind": "strong",
+      "attributes": []
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000032",
+      "name": "Dependent",
+      "kind": "weak",
+      "attributes": []
+    }
+  ],
+  "relationships": []
+}

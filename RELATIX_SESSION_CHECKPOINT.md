@@ -5,7 +5,7 @@
 - Product: Rule-Based Chen ER Diagram Generator for Windows
 - Architecture: Electron + React + TypeScript + Python FastAPI + SQLite
 - Development tool: OpenCode CLI
-- Current stage: Planning approved (2026-11-03); Phase 0 not started
+- Current stage: Phase 1 implementation complete (2026-11-03); awaiting Phase 2 approval
 
 ## Approved Decisions
 - D-01: Binary relationships only in v1.
@@ -30,13 +30,13 @@ None. All decisions D-01 through D-10 are approved.
 - Project folder structure, backend package layout, and renderer source layout.
 
 ## Next Action
-Phase 0 verification completed 2026-11-03. Await explicit user approval to start Phase 1: Canonical Schema and Contract.
+Phase 1 implementation completed 2026-11-03. Await explicit user approval to start Phase 2: Rules and Validation.
 
-Do not start Phase 1 or implement ER schema semantics automatically.
+Do not start Phase 2 or implement semantic validation/rule derivation automatically.
 
 ## Critical Project Rules
-1. Do not start Phase 1 until the user explicitly approves it.
-2. Do not implement ER schema semantics prematurely.
+1. Do not start Phase 2 until the user explicitly approves it.
+2. Do not implement semantic validation or rule derivation prematurely.
 3. Preserve all approved decisions.
 4. Do not rewrite or restructure working planning documents unnecessarily.
 5. Follow the existing AGENTS.md instructions.
@@ -67,6 +67,8 @@ Final planning approval granted 2026-11-03.
 Phase 0 completed and verified 2026-11-03.
 Python 3.13.17 selected for packaged backend; PyInstaller build and packaged loopback health smoke passed.
 Electron authenticated sidecar smoke passed; Node DEP0190 was fixed by removing shell-based Electron Vite spawning.
-Phase 1 not started; awaiting explicit approval.
+Phase 1 completed and verified 2026-11-03.
+Canonical Pydantic models, explicit UUID factories, strict parsing, deterministic serialization, OpenAPI components, and contract fixtures are implemented.
+Phase 2 semantic validation and rule derivation are not implemented; awaiting explicit approval.
 
 Update this checkpoint whenever a decision is explicitly approved or the project phase changes.

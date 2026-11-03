@@ -9,6 +9,7 @@ from . import __version__
 from .api.errors import ApiError, api_error_handler, validation_error_handler
 from .api.health import router as health_router
 from .core.config import Settings
+from .domain.openapi import canonical_openapi_schemas
 from .storage.database import initialize_database
 
 
@@ -33,6 +34,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.add_exception_handler(ApiError, api_error_handler)
     app.add_exception_handler(RequestValidationError, validation_error_handler)
     app.include_router(health_router, prefix="/api/v1")
+    openapi_document = app.openapi()
+    openapi_document.setdefault("components", {}).setdefault("schemas", {}).update(
+        canonical_openapi_schemas()
+    )
+    app.openapi_schema = openapi_document
     return app
 
 

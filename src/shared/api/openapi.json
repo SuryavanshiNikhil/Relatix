@@ -1,6 +1,120 @@
 {
   "components": {
     "schemas": {
+      "Attribute": {
+        "additionalProperties": false,
+        "properties": {
+          "dataType": {
+            "$ref": "#/components/schemas/SQLiteAffinity",
+            "default": "TEXT"
+          },
+          "derivationDescription": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Derivationdescription"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "keyStatus": {
+            "$ref": "#/components/schemas/KeyStatus",
+            "default": "none"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/AttributeKind",
+            "default": "simple"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "parentId": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Parentid"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "Attribute",
+        "type": "object"
+      },
+      "AttributeKind": {
+        "enum": [
+          "simple",
+          "composite",
+          "multivalued",
+          "derived"
+        ],
+        "title": "AttributeKind",
+        "type": "string"
+      },
+      "Cardinality": {
+        "enum": [
+          "1",
+          "M"
+        ],
+        "title": "Cardinality",
+        "type": "string"
+      },
+      "Entity": {
+        "additionalProperties": false,
+        "properties": {
+          "attributes": {
+            "items": {
+              "$ref": "#/components/schemas/Attribute"
+            },
+            "title": "Attributes",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/EntityKind",
+            "default": "strong"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "Entity",
+        "type": "object"
+      },
+      "EntityKind": {
+        "enum": [
+          "strong",
+          "weak"
+        ],
+        "title": "EntityKind",
+        "type": "string"
+      },
       "HealthResponse": {
         "properties": {
           "appName": {
@@ -43,6 +157,152 @@
           "pythonVersion"
         ],
         "title": "HealthResponse",
+        "type": "object"
+      },
+      "KeyStatus": {
+        "enum": [
+          "none",
+          "primary",
+          "partial"
+        ],
+        "title": "KeyStatus",
+        "type": "string"
+      },
+      "Participation": {
+        "enum": [
+          "optional",
+          "mandatory"
+        ],
+        "title": "Participation",
+        "type": "string"
+      },
+      "Relationship": {
+        "additionalProperties": false,
+        "properties": {
+          "attributes": {
+            "items": {
+              "$ref": "#/components/schemas/Attribute"
+            },
+            "title": "Attributes",
+            "type": "array"
+          },
+          "endpoints": {
+            "items": {
+              "$ref": "#/components/schemas/RelationshipEndpoint"
+            },
+            "title": "Endpoints",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "identifying": {
+            "default": false,
+            "title": "Identifying",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "Relationship",
+        "type": "object"
+      },
+      "RelationshipEndpoint": {
+        "additionalProperties": false,
+        "properties": {
+          "cardinality": {
+            "$ref": "#/components/schemas/Cardinality",
+            "default": "1"
+          },
+          "entityId": {
+            "format": "uuid",
+            "title": "Entityid",
+            "type": "string"
+          },
+          "participation": {
+            "$ref": "#/components/schemas/Participation",
+            "default": "optional"
+          },
+          "roleLabel": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Rolelabel"
+          }
+        },
+        "required": [
+          "entityId"
+        ],
+        "title": "RelationshipEndpoint",
+        "type": "object"
+      },
+      "SQLiteAffinity": {
+        "enum": [
+          "TEXT",
+          "INTEGER",
+          "REAL",
+          "BLOB",
+          "NUMERIC"
+        ],
+        "title": "SQLiteAffinity",
+        "type": "string"
+      },
+      "SchemaDocument": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "default": "",
+            "title": "Description",
+            "type": "string"
+          },
+          "documentId": {
+            "format": "uuid",
+            "title": "Documentid",
+            "type": "string"
+          },
+          "entities": {
+            "items": {
+              "$ref": "#/components/schemas/Entity"
+            },
+            "title": "Entities",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "relationships": {
+            "items": {
+              "$ref": "#/components/schemas/Relationship"
+            },
+            "title": "Relationships",
+            "type": "array"
+          },
+          "schemaVersion": {
+            "default": 1,
+            "title": "Schemaversion",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "documentId",
+          "name"
+        ],
+        "title": "SchemaDocument",
         "type": "object"
       }
     },

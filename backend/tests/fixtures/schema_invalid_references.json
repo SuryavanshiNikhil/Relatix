@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "documentId": "00000000-0000-0000-0000-000000000050",
+  "name": "",
+  "description": "",
+  "entities": [],
+  "relationships": [
+    {
+      "id": "00000000-0000-0000-0000-000000000051",
+      "name": "",
+      "identifying": false,
+      "endpoints": [
+        {
+          "entityId": "00000000-0000-0000-0000-000000000099",
+          "cardinality": "1",
+          "participation": "optional"
+        }
+      ],
+      "attributes": []
+    }
+  ]
+}
