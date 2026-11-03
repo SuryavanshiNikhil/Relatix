@@ -5,7 +5,7 @@
 - Product: Rule-Based Chen ER Diagram Generator for Windows
 - Architecture: Electron + React + TypeScript + Python FastAPI + SQLite
 - Development tool: OpenCode CLI
-- Current stage: Phase 1 implementation complete (2026-11-03); awaiting Phase 2 approval
+- Current stage: Phase 2 implementation complete (2026-11-03); awaiting Phase 3 approval
 
 ## Approved Decisions
 - D-01: Binary relationships only in v1.
@@ -25,18 +25,19 @@ None. All decisions D-01 through D-10 are approved.
 ## Approved Planning Baseline (2026-11-03)
 - Derived-attribute derivation description (documentation only).
 - Self-relationship role label.
-- Validation catalog (SCH/ENT/ATTR/REL errors; SQL001-SQL004 warnings only).
+- Validation catalog (SCH001-SCH008/ENT/ATTR/REL errors; SQL001-SQL004 warnings only).
+- SCH008 is approved for global uniqueness across entity, relationship, entity-attribute, and relationship-attribute IDs; documentId is excluded. Duplicate occurrences use location metadata and are detected before single-value indexes.
 - v1 out-of-scope list.
 - Project folder structure, backend package layout, and renderer source layout.
 
 ## Next Action
-Phase 1 implementation completed 2026-11-03. Await explicit user approval to start Phase 2: Rules and Validation.
+Phase 2 implementation completed 2026-11-03. Await explicit user approval to start Phase 3: Persistence and Projects API.
 
-Do not start Phase 2 or implement semantic validation/rule derivation automatically.
+Do not start Phase 3 or implement persistence/project CRUD automatically.
 
 ## Critical Project Rules
-1. Do not start Phase 2 until the user explicitly approves it.
-2. Do not implement semantic validation or rule derivation prematurely.
+1. Do not start Phase 3 until the user explicitly approves it.
+2. Do not implement persistence or project CRUD prematurely.
 3. Preserve all approved decisions.
 4. Do not rewrite or restructure working planning documents unnecessarily.
 5. Follow the existing AGENTS.md instructions.
@@ -69,6 +70,6 @@ Python 3.13.17 selected for packaged backend; PyInstaller build and packaged loo
 Electron authenticated sidecar smoke passed; Node DEP0190 was fixed by removing shell-based Electron Vite spawning.
 Phase 1 completed and verified 2026-11-03.
 Canonical Pydantic models, explicit UUID factories, strict parsing, deterministic serialization, OpenAPI components, and contract fixtures are implemented.
-Phase 2 semantic validation and rule derivation are not implemented; awaiting explicit approval.
+Phase 2 semantic validation and deterministic SQL generation are implemented and verified. Final quality gate: 50 backend tests passed, 92% overall backend coverage, 100% validation-engine coverage, 7 renderer/contract tests passed, lint/typecheck/contracts/build passed. Phase 3 persistence and projects API are not implemented and await explicit approval.
 
 Update this checkpoint whenever a decision is explicitly approved or the project phase changes.

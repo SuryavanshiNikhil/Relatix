@@ -16,6 +16,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sql/generate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Generate SQLite SQL */
+        post: operations["generate_api_v1_sql_generate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/validate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Validate a schema */
+        post: operations["validate_api_v1_validate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -75,6 +109,11 @@ export interface components {
          * @enum {string}
          */
         EntityKind: "strong" | "weak";
+        /** HTTPValidationError */
+        HTTPValidationError: {
+            /** Detail */
+            detail?: components["schemas"]["ValidationError"][];
+        };
         /** HealthResponse */
         HealthResponse: {
             /**
@@ -111,6 +150,32 @@ export interface components {
              */
             status: "ok";
         };
+        /**
+         * IssueSeverity
+         * @enum {string}
+         */
+        IssueSeverity: "error" | "warning";
+        /** IssueTarget */
+        IssueTarget: {
+            /** Collection */
+            collection?: string | null;
+            /** Collectionindex */
+            collectionIndex?: number | null;
+            /** Endpointindex */
+            endpointIndex?: number | null;
+            /** Id */
+            id?: string | null;
+            kind: components["schemas"]["IssueTargetKind"];
+            /** Ownerid */
+            ownerId?: string | null;
+            /** Ownerkind */
+            ownerKind?: string | null;
+        };
+        /**
+         * IssueTargetKind
+         * @enum {string}
+         */
+        IssueTargetKind: "schema" | "entity" | "attribute" | "relationship" | "endpoint";
         /**
          * KeyStatus
          * @enum {string}
@@ -186,6 +251,54 @@ export interface components {
              */
             schemaVersion: number;
         };
+        /** ValidationError */
+        ValidationError: {
+            /** Context */
+            ctx?: Record<string, never>;
+            /** Input */
+            input?: unknown;
+            /** Location */
+            loc: (string | number)[];
+            /** Message */
+            msg: string;
+            /** Error Type */
+            type: string;
+        };
+        /** ValidationIssue */
+        ValidationIssue: {
+            /** Code */
+            code: string;
+            /** Hint */
+            hint?: string | null;
+            /** Message */
+            message: string;
+            /** Relatedids */
+            relatedIds?: string[];
+            severity: components["schemas"]["IssueSeverity"];
+            target: components["schemas"]["IssueTarget"];
+        };
+        /** ValidationReport */
+        ValidationReport: {
+            /**
+             * Errorcount
+             * @default 0
+             */
+            errorCount: number;
+            /**
+             * Isvalid
+             * @default true
+             */
+            isValid: boolean;
+            /** Issues */
+            issues?: components["schemas"]["ValidationIssue"][];
+            /** Schemaversion */
+            schemaVersion: number;
+            /**
+             * Warningcount
+             * @default 0
+             */
+            warningCount: number;
+        };
     };
     responses: never;
     parameters: never;
@@ -211,6 +324,74 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HealthResponse"];
+                };
+            };
+        };
+    };
+    generate_api_v1_sql_generate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SchemaDocument"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    validate_api_v1_validate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SchemaDocument"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationReport"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

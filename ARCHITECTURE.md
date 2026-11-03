@@ -448,6 +448,7 @@ Validation is paired with command-level guards in the schema domain layer. Guard
 | SCH005 | error | Every attribute parent and relationship endpoint must reference an existing element |
 | SCH006 | error | Entity has no attributes |
 | SCH007 | error | Names must be non-empty, at most 100 chars, without control characters |
+| SCH008 | error | Element IDs must be unique within the schema |
 | ENT001 | error | Strong entity must have at least one primary key attribute |
 | ENT002 | error | Weak entity must have at least one partial key attribute |
 | ENT003 | error | Weak entity must have exactly one identifying relationship |
@@ -473,6 +474,8 @@ Validation is paired with command-level guards in the schema domain layer. Guard
 | SQL004 | warning | Mandatory participation is not enforceable by SQLite constraints for this mapping |
 
 SQL001-SQL004 are produced from the relational mapping plan. The SQL generation endpoint returns the same warning codes alongside the generated DDL so the UI does not have two warning vocabularies. They never block generation. SQL001-SQL004 are the only `SQL`-prefixed issue codes and all are warnings; there are no `SQL`-prefixed error codes. SQL naming collisions are resolved deterministically as SQL001/SQL002 warnings, not errors. `VALIDATION_FAILED` is an API error-envelope code, not a validation issue code.
+
+SCH008 covers the global element-ID namespace across entities, relationships, entity attributes, and relationship attributes. `documentId` is excluded because it identifies the document rather than a schema element. Duplicate occurrences are reported individually with target location metadata (`ownerKind`, `ownerId`, `collection`, and `collectionIndex`); endpoint targets use the relationship ID plus a zero-based `endpointIndex`. Duplicate detection occurs before any single-value index is built, so no object can be silently overwritten. Validation issue identity excludes the generated message and includes the complete target location and sorted related IDs.
 
 The catalog is versioned with the schema version. Adding or changing rules requires an approved requirements update.
 

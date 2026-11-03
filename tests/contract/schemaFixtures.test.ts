@@ -9,7 +9,7 @@ const openapi = JSON.parse(readFileSync(openapiPath, 'utf8')) as {
 }
 
 describe('canonical schema contract', () => {
-  it('contains the Pydantic domain schemas without adding API routes', () => {
+  it('contains the Pydantic domain schemas and Phase 2 API routes', () => {
     const schemas = openapi.components?.schemas ?? {}
 
     expect(schemas).toEqual(
@@ -21,6 +21,10 @@ describe('canonical schema contract', () => {
         SchemaDocument: expect.any(Object),
       }),
     )
-    expect(Object.keys(openapi.paths ?? {})).toEqual(['/api/v1/health'])
+    expect(Object.keys(openapi.paths ?? {})).toEqual([
+      '/api/v1/health',
+      '/api/v1/sql/generate',
+      '/api/v1/validate',
+    ])
   })
 })

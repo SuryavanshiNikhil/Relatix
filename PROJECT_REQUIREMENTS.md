@@ -324,6 +324,7 @@ At minimum, validation must cover:
 - a weak entity has exactly one identifying relationship in v1;
 - SQL table/column name collisions are surfaced before generation as non-blocking warnings SQL001/SQL002;
 - every entity has at least one attribute (error SCH006; blocks project persistence and SQL readiness);
+- element IDs are unique across entities, relationships, entity attributes, and relationship attributes (error SCH008); `documentId` is excluded from this namespace;
 - self-referencing relationships are allowed but flagged as a warning for review.
 
 SQL naming collisions are warnings SQL001/SQL002, not errors, because the mapping resolves them deterministically by suffixing. SQL003 (derived attribute omitted) and SQL004 (mandatory participation not enforceable) are also warnings. SQL001 through SQL004 are the only `SQL`-prefixed issue codes; no `SQL`-prefixed error codes exist. Transport error `VALIDATION_FAILED` is an API envelope code, not a validation issue code.

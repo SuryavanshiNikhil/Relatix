@@ -24,6 +24,7 @@ This document is the permanent project memory. Its entries are updated after eve
 - [x] Final planning approval gate (approved 2026-11-03).
 - [x] Phase 0 implementation, verification, and initial Git commit.
 - [x] Phase 1 canonical schema and contract implementation (awaiting Phase 2 approval).
+- [x] Phase 2 semantic validation and deterministic SQL generation implementation.
 
 ---
 
@@ -357,13 +358,13 @@ Affected phases: 2 (validation/save gate and SQL warning catalog), 3 (write vali
 
 ## 4. Current Status
 
-**Current Phase:** Phase 1 implementation complete; awaiting approval to start Phase 2
-**Last Completed Task:** Implemented the approved canonical Pydantic ER schema contract with strict models, explicit UUID factories, deterministic JSON serialization, OpenAPI component schemas, and backend/TypeScript contract tests. Phase 2 semantic validation, rule derivation, persistence APIs, SQL, layout, and editor functionality were not implemented.
-**Next Step:** Obtain explicit approval to start Phase 2 (rules and validation). Do **NOT** implement Phase 2 until approved.
-**Known Issues:** Python 3.13.17 remains the selected packaging runtime. The existing FastAPI/Starlette test dependency emits one deprecation warning about httpx compatibility; all tests pass. No Phase 1 implementation issues remain.
-**Tests Run:** `npm test` (27 backend tests passed with 1 dependency deprecation warning; 7 renderer/contract tests passed); `npm run typecheck` (passed); `npm run lint` (passed); `npm run check:contracts` (passed); `npm run build` (passed).
-**Files Created/Modified:** `backend/relatix_backend/domain/enums.py`, `models.py`, `factories.py`, `serialization.py`, `openapi.py`; `backend/relatix_backend/main.py`; Phase 1 backend tests and fixtures; `tests/contract/schemaFixtures.test.ts`; `vitest.config.mts`; generated `src/shared/api/openapi.json` and `generated.ts`; this progress record and `RELATIX_SESSION_CHECKPOINT.md`.
-**Blocked On:** Explicit user approval to begin Phase 2.
+**Current Phase:** Phase 2 implementation complete; awaiting Phase 3 approval
+**Last Completed Task:** Implemented the approved semantic validation engine, collision-safe SCH008 duplicate-ID detection, deterministic SQLite SQL generation, validation and SQL API endpoints, generated contracts, and Phase 2 tests. Phase 3 persistence, project CRUD, layout, editor, wizard, and exports were not implemented.
+**Next Step:** Obtain explicit approval to start Phase 3 (persistence and projects API). Do **NOT** implement Phase 3 until approved.
+**Known Issues:** Python 3.13.17 remains the selected packaging runtime. The existing FastAPI/Starlette test dependency emits one deprecation warning about httpx compatibility; all tests pass. Backend coverage is 92% overall and validation-engine coverage is 100%. SQL generation remains limited to the approved Phase 2 deterministic generator surface and does not implement persistence.
+**Tests Run:** Phase 2 backend suite (50 tests passed with 1 dependency deprecation warning; 92% overall coverage and 100% validation-engine coverage); renderer/contract suite (7 passed); lint, typecheck, OpenAPI contract check, `git diff --check`, and Electron build passed.
+**Files Created/Modified:** Phase 2 issue, rules, validation, SQL, API, test, generated contract, and documentation files; Phase 1 canonical models remain unchanged.
+**Blocked On:** Explicit user approval to begin Phase 3.
 
 ### Environment at Planning Time
 - Working directory: `[LOCAL_PATH_REDACTED]`
@@ -410,3 +411,4 @@ When starting a new session:
 | 2026-11-03 | Granted explicit final planning approval; marked requirements/architecture/progress baselines approved at version 1.0; Phase 0 held | PROJECT_REQUIREMENTS.md, ARCHITECTURE.md, DEVELOPMENT_PROGRESS.md, RELATIX_SESSION_CHECKPOINT.md | N/A (documentation only) | Completed | No code; Phase 0 requires separate authorization |
 | 2026-11-03 | Completed Phase 0 setup: Electron/Vite/React/TypeScript shell, FastAPI sidecar, loopback token auth, SQLite migration, allowlisted main-process IPC proxy, OpenAPI contract tooling, and packaging scripts; fixed Node DEP0190 by invoking Electron Vite’s JS CLI without a shell | Existing Phase 0 scaffold, scripts/dev.mjs, DEVELOPMENT_PROGRESS.md, RELATIX_SESSION_CHECKPOINT.md | Backend 14 passed; renderer 6 passed; typecheck, lint, contracts, Electron build, PyInstaller build, Electron smoke, packaged-sidecar smoke passed | Completed | Python 3.13.17 selected for packaging; awaiting Phase 1 approval |
 | 2026-11-03 | Implemented Phase 1 canonical ER schema and contract: strict Pydantic models, explicit UUID factories, owner-local attributes with parentId, schema-version rejection, deterministic JSON serialization, OpenAPI components, fixtures, and contract tests | backend/relatix_backend/domain/, backend/relatix_backend/main.py, backend/tests/unit/, backend/tests/fixtures/, tests/contract/, vitest.config.mts, src/shared/api/openapi.json, src/shared/api/generated.ts, DEVELOPMENT_PROGRESS.md, RELATIX_SESSION_CHECKPOINT.md | 27 backend tests passed; 7 renderer/contract tests passed; lint, typecheck, contract check, and Electron build passed | Completed | Structurally invalid semantic drafts remain representable; Phase 2 validation and rules are not implemented |
+| 2026-11-03 | Implemented Phase 2 semantic validation and deterministic SQL generation: SCH001-SCH008, ENT001-ENT006, ATTR001-ATTR007, REL001-REL006, SQL001-SQL004, collision-safe RuleContext, validation/SQL APIs, deterministic SQL tests, and generated contracts | backend/relatix_backend/domain/issues.py, backend/relatix_backend/rules/, backend/relatix_backend/validation/, backend/relatix_backend/sql/, backend/relatix_backend/api/validation.py, backend/relatix_backend/api/sql.py, backend/tests/unit/test_validation_engine.py, backend/tests/unit/test_validation_catalog.py, backend/tests/unit/test_sql_generator.py, backend/tests/integration/, ARCHITECTURE.md, PROJECT_REQUIREMENTS.md, DEVELOPMENT_PROGRESS.md, RELATIX_SESSION_CHECKPOINT.md, src/shared/api/openapi.json, src/shared/api/generated.ts | 50 backend tests passed; 92% overall backend coverage with 100% validation-engine coverage; 7 renderer/contract tests passed; lint, typecheck, contract check, and Electron build passed | Completed | Added behavior-focused coverage for all validation-engine branches and SQL001-SQL004 warning behavior; SCH008 uses global element-ID uniqueness excluding documentId; Phase 3 remains out of scope |
