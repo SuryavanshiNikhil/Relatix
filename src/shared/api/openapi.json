@@ -1,0 +1,87 @@
+{
+  "components": {
+    "schemas": {
+      "HealthResponse": {
+        "properties": {
+          "appName": {
+            "default": "Relatix",
+            "title": "Appname",
+            "type": "string"
+          },
+          "appVersion": {
+            "default": "0.1.0",
+            "title": "Appversion",
+            "type": "string"
+          },
+          "backendVersion": {
+            "default": "0.1.0",
+            "title": "Backendversion",
+            "type": "string"
+          },
+          "layoutVersion": {
+            "default": 1,
+            "title": "Layoutversion",
+            "type": "integer"
+          },
+          "pythonVersion": {
+            "title": "Pythonversion",
+            "type": "string"
+          },
+          "schemaVersion": {
+            "default": 1,
+            "title": "Schemaversion",
+            "type": "integer"
+          },
+          "status": {
+            "const": "ok",
+            "default": "ok",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "pythonVersion"
+        ],
+        "title": "HealthResponse",
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "APIKeyHeader": {
+        "in": "header",
+        "name": "X-Relatix-Token",
+        "type": "apiKey"
+      }
+    }
+  },
+  "info": {
+    "title": "Relatix Backend",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/v1/health": {
+      "get": {
+        "operationId": "health_api_v1_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "summary": "Sidecar readiness"
+      }
+    }
+  }
+}

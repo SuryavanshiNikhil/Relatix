@@ -1,0 +1,18 @@
+:root {
+  --color-ink: #111111;
+  --color-muted: #5c5c5c;
+  --color-line: #d8d8d8;
+  --color-paper: #ffffff;
+  --color-panel: #f6f6f4;
+  --color-accent: #1f4d3a;
+  --color-error: #8a1f1f;
+  --font-sans: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --radius: 0.4rem;
+  --shadow: 0 1rem 3rem rgba(17, 17, 17, 0.08);
+}

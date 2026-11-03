@@ -1,0 +1,15 @@
+node_modules
+out
+release
+backend/.venv
+backend/dist
+backend/build
+backend/dev-data
+src/shared/api/generated.ts
+src/shared/api/openapi.json
+package-lock.json
+AGENTS.md
+ARCHITECTURE.md
+DEVELOPMENT_PROGRESS.md
+PROJECT_REQUIREMENTS.md
+RELATIX_SESSION_CHECKPOINT.md
