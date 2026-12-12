@@ -34,6 +34,7 @@ export default tseslint.config(
       'src/shared/api/generated.ts',
       'playwright-report/**',
       'e2e-artifacts/**',
+      'landing-page/**',
     ],
   },
   ...tseslint.configs.recommended,
