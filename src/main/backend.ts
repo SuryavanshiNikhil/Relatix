@@ -20,6 +20,12 @@ interface BackendCommand {
   cwd: string
 }
 
+interface ExternalBackendConfig {
+  baseUrl: string
+  port: number
+  token: string
+}
+
 let backendProcess: ChildProcess | null = null
 let backendLog: WriteStream | null = null
 
@@ -93,6 +99,48 @@ function resolveBackendCommand(backendRoot: string, port: number): BackendComman
   }
 }
 
+export function resolveExternalBackendConfig(): ExternalBackendConfig | null {
+  const rawUrl = process.env.RELATIX_DEV_BACKEND_URL
+  const token = process.env.RELATIX_DEV_BACKEND_TOKEN
+
+  if (!rawUrl && !token) {
+    return null
+  }
+  if (!rawUrl || !token) {
+    throw new Error(
+      'Development backend configuration is incomplete; set both RELATIX_DEV_BACKEND_URL and RELATIX_DEV_BACKEND_TOKEN.',
+    )
+  }
+
+  let parsed: URL
+  try {
+    parsed = new URL(rawUrl)
+  } catch {
+    throw new Error('RELATIX_DEV_BACKEND_URL must be a valid localhost URL.')
+  }
+
+  const port = Number(parsed.port)
+  if (
+    parsed.protocol !== 'http:' ||
+    parsed.hostname !== '127.0.0.1' ||
+    parsed.username ||
+    parsed.password ||
+    parsed.pathname !== '/' ||
+    parsed.search ||
+    parsed.hash ||
+    !Number.isInteger(port) ||
+    port < 1 ||
+    port > 65535
+  ) {
+    throw new Error('RELATIX_DEV_BACKEND_URL must be an http://127.0.0.1 URL with a valid port.')
+  }
+  if (token.length < 32 || /[\s\u0000-\u001f\u007f]/.test(token)) {
+    throw new Error('RELATIX_DEV_BACKEND_TOKEN must be at least 32 characters with no whitespace.')
+  }
+
+  return { baseUrl: `http://127.0.0.1:${port}`, port, token }
+}
+
 async function waitForHealth(baseUrl: string, token: string): Promise<void> {
   const deadline = Date.now() + 15_000
   let lastFailure = 'no response'
@@ -116,6 +164,12 @@ async function waitForHealth(baseUrl: string, token: string): Promise<void> {
 }
 
 export async function startBackend(): Promise<BackendHandle> {
+  const external = resolveExternalBackendConfig()
+  if (external) {
+    await waitForHealth(external.baseUrl, external.token)
+    return external
+  }
+
   const paths = getAppPaths()
   const port = await findFreePort()
   const token = randomBytes(32).toString('hex')

@@ -1,6 +1,7 @@
 import json
 from typing import Any
 
+from .layout import LayoutDocument
 from .models import SchemaDocument
 
 
@@ -26,3 +27,27 @@ def schema_from_json(payload: str) -> SchemaDocument:
     if not isinstance(decoded, dict):
         raise ValueError("Schema JSON must contain an object.")
     return schema_from_dict(decoded)
+
+
+def layout_to_dict(document: LayoutDocument) -> dict[str, Any]:
+    return document.model_dump(mode="json", by_alias=True, exclude_none=True)
+
+
+def layout_to_json(document: LayoutDocument) -> str:
+    return json.dumps(
+        layout_to_dict(document),
+        ensure_ascii=False,
+        indent=2,
+        sort_keys=True,
+    ) + "\n"
+
+
+def layout_from_dict(payload: dict[str, Any]) -> LayoutDocument:
+    return LayoutDocument.model_validate(payload)
+
+
+def layout_from_json(payload: str) -> LayoutDocument:
+    decoded: Any = json.loads(payload)
+    if not isinstance(decoded, dict):
+        raise ValueError("Layout JSON must contain an object.")
+    return layout_from_dict(decoded)

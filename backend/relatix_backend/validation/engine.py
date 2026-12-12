@@ -10,6 +10,7 @@ from ..domain.issues import (
     ValidationReport,
 )
 from ..domain.models import Entity, Relationship, SchemaDocument
+from ..domain.sqlite_affinity import attribute_sql_type
 from ..rules.context import ElementOccurrence, RuleContext, build_rule_context
 from .catalog import CATALOG
 
@@ -30,6 +31,10 @@ def _issue(
         target=target,
         related_ids=sorted(set(related_ids), key=str),
     )
+
+
+def _sql_type_key(attribute) -> str:
+    return attribute_sql_type(attribute)
 
 
 def _target(
@@ -65,15 +70,6 @@ def _schema_rules(schema: SchemaDocument, context: RuleContext) -> list[Validati
         for element_id in group:
             issues.append(
                 _issue("SCH002", _target(IssueTargetKind.ENTITY, element_id), related_ids=group)
-            )
-    for group in _name_groups(
-        (relationship.name, relationship.id) for relationship in schema.relationships
-    ).values():
-        for element_id in group:
-            issues.append(
-                _issue(
-                    "SCH003", _target(IssueTargetKind.RELATIONSHIP, element_id), related_ids=group
-                )
             )
     for occurrence_group in context.occurrences_by_id.values():
         if len(occurrence_group) > 1:
@@ -145,6 +141,30 @@ def _attribute_rules(schema: SchemaDocument, context: RuleContext) -> list[Valid
                 or any(ord(char) < 32 for char in attribute.name)
             ):
                 issues.append(_issue("SCH007", target))
+            dt = attribute.data_type.value
+            if dt == "VARCHAR" or dt == "CHAR":
+                if not isinstance(attribute.length, int) or not (1 <= attribute.length <= 255):
+                    issues.append(_issue("ATTR010", target))
+                if attribute.precision is not None or attribute.scale is not None:
+                    issues.append(_issue("ATTR010", target))
+            elif dt == "DECIMAL":
+                p, s = attribute.precision, attribute.scale
+                if (
+                    not isinstance(p, int)
+                    or not (1 <= p <= 38)
+                    or not isinstance(s, int)
+                    or not (0 <= s <= p)
+                ):
+                    issues.append(_issue("ATTR010", target))
+                if attribute.length is not None:
+                    issues.append(_issue("ATTR010", target))
+            else:
+                if (
+                    attribute.length is not None
+                    or attribute.precision is not None
+                    or attribute.scale is not None
+                ):
+                    issues.append(_issue("ATTR010", target))
             if attribute.parent_id is not None:
                 parent = local.get(attribute.parent_id)
                 if parent is None:
@@ -172,6 +192,40 @@ def _attribute_rules(schema: SchemaDocument, context: RuleContext) -> list[Valid
                     issues.append(_issue("ATTR006", target))
                 elif children:
                     issues.append(_issue("ATTR005", target))
+            if attribute.key_status is KeyStatus.FOREIGN:
+                if owner_kind != "entity" or attribute.kind is not AttributeKind.SIMPLE or children:
+                    issues.append(_issue("ATTR011", target))
+                entity_id = attribute.foreign_key_entity_id
+                referenced_id = attribute.foreign_key_attribute_id
+                if entity_id is None or referenced_id is None:
+                    issues.append(_issue("ATTR008", target))
+                else:
+                    referenced_entity = context.entity_by_id.get(entity_id)
+                    if referenced_entity is None:
+                        issues.append(_issue("ATTR008", target))
+                    else:
+                        referenced = next(
+                            (
+                                candidate
+                                for candidate in referenced_entity.attributes
+                                if candidate.id == referenced_id
+                            ),
+                            None,
+                        )
+                        if referenced is None:
+                            issues.append(_issue("ATTR008", target))
+                        else:
+                            if referenced.key_status not in {KeyStatus.PRIMARY, KeyStatus.UNIQUE}:
+                                issues.append(_issue("ATTR008", target))
+                            if referenced.kind is not AttributeKind.SIMPLE:
+                                issues.append(_issue("ATTR008", target))
+                            if _sql_type_key(referenced) != _sql_type_key(attribute):
+                                issues.append(_issue("ATTR009", target))
+            elif (
+                attribute.foreign_key_entity_id is not None
+                or attribute.foreign_key_attribute_id is not None
+            ):
+                issues.append(_issue("ATTR008", target))
             seen: set[UUID] = set()
             current = attribute
             while current.parent_id is not None:

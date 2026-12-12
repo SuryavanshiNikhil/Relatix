@@ -8,6 +8,7 @@ from fastapi.exceptions import RequestValidationError
 from . import __version__
 from .api.errors import ApiError, api_error_handler, validation_error_handler
 from .api.health import router as health_router
+from .api.projects import router as projects_router
 from .api.sql import router as sql_router
 from .api.validation import router as validation_router
 from .core.config import Settings
@@ -36,6 +37,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.add_exception_handler(ApiError, api_error_handler)
     app.add_exception_handler(RequestValidationError, validation_error_handler)
     app.include_router(health_router, prefix="/api/v1")
+    app.include_router(projects_router, prefix="/api/v1")
     app.include_router(validation_router, prefix="/api/v1")
     app.include_router(sql_router, prefix="/api/v1")
     openapi_document = app.openapi()

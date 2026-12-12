@@ -2,7 +2,29 @@ from typing import Any
 
 from pydantic.json_schema import models_json_schema
 
+from .layout import (
+    CardinalityLabelLayout,
+    ConnectorRoute,
+    ElementLayout,
+    ElementReference,
+    LayoutAnchor,
+    LayoutBounds,
+    LayoutDocument,
+    LayoutGroup,
+    LayoutPoint,
+    LayoutSize,
+    LayoutViewport,
+    RelationshipEndpointReference,
+    RelationshipLayout,
+)
 from .models import Attribute, Entity, Relationship, RelationshipEndpoint, SchemaDocument
+from .projects import (
+    ProjectCreateRequest,
+    ProjectDeleteRequest,
+    ProjectRecord,
+    ProjectSummary,
+    ProjectUpdateRequest,
+)
 
 DOMAIN_MODELS = (
     Attribute,
@@ -10,6 +32,24 @@ DOMAIN_MODELS = (
     RelationshipEndpoint,
     Relationship,
     SchemaDocument,
+    LayoutPoint,
+    LayoutSize,
+    LayoutBounds,
+    ElementLayout,
+    RelationshipLayout,
+    ElementReference,
+    RelationshipEndpointReference,
+    ConnectorRoute,
+    LayoutAnchor,
+    CardinalityLabelLayout,
+    LayoutViewport,
+    LayoutGroup,
+    LayoutDocument,
+    ProjectCreateRequest,
+    ProjectDeleteRequest,
+    ProjectUpdateRequest,
+    ProjectSummary,
+    ProjectRecord,
 )
 
 

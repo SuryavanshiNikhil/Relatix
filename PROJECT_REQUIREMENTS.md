@@ -1,9 +1,9 @@
 # PROJECT_REQUIREMENTS.md
 
 Project: **Relatix - Rule-Based Chen ER Diagram Generator**
-Document status: Approved requirements baseline (2026-11-03); Phase 0 not started
-Version: 1.0 (approved requirements baseline)
-Last updated: 2026-11-03
+Document status: Approved requirements baseline (2026-11-03) with the reference-based UI redesign scope approved on 2026-11-22; duplicate relationship names, explicit foreign keys/unique keys, and expanded attribute data types approved on 2026-11-22. Phase 2 (duplicate relationship names) is authorized next; the foreign-key, data-type, SQL, UI, and regression phases require their own authorization gates.
+Version: 1.2 (approved capability amendments)
+Last updated: 2026-11-22
 
 This document is the authoritative functional and non-functional requirements record. Requirement text marked **Confirmed** comes directly from the approved project brief. Items marked **Proposed** are design decisions needed to make the brief implementable and require user approval before Phase 0.
 
@@ -89,7 +89,7 @@ The Interactive ER Diagram Editor (FR-EDIT, section 4.8) is mandatory core funct
 
 - FR-SCHEMA-01: A single canonical schema model represents project data.
 - FR-SCHEMA-02: All elements use stable UUIDs. Renaming does not change IDs.
-- FR-SCHEMA-03: Attributes are owned by an entity or a relationship. Composite attributes reference a parent attribute in the same owner.
+- FR-SCHEMA-03: Attributes are owned by an entity or a relationship. Composite attributes reference a parent attribute in the same owner. Attributes persist a stable semantic data type configuration and optional key/reference metadata; relationship and attribute display names are not schema identities.
 - FR-SCHEMA-04: Schema versioning is explicit. Unknown future versions are rejected with an actionable message.
 - FR-SCHEMA-05: Schema mutations are expressed as deterministic domain operations with tests.
 - FR-SCHEMA-06: Schema data and diagram layout data are separate structures with independent version fields.
@@ -107,7 +107,7 @@ The Interactive ER Diagram Editor (FR-EDIT, section 4.8) is mandatory core funct
 - FR-VALID-02: Validation runs after every schema change and immediately before every manual save and autosave.
 - FR-VALID-03: Error-severity issues block SQL generation, SQL export, and project persistence. Warnings do not block generation or persistence.
 - FR-VALID-04: The diagram continues to render while issues exist so the user can locate them.
-- FR-VALID-05: Validation must detect at minimum: duplicate names, missing references, invalid key usage, weak-entity violations, identifying relationship violations, malformed composites, invalid endpoints, disconnected relationships, inconsistent key definitions, and SQL naming collisions. SQL table/column collisions are reported as non-blocking warnings SQL001/SQL002 under the single catalog in `ARCHITECTURE.md`; they are not error-severity issues.
+- FR-VALID-05: Validation must detect at minimum: duplicate entity/attribute names, missing references, invalid key usage, weak-entity violations, identifying relationship violations, malformed composites, invalid endpoints, disconnected relationships, inconsistent key definitions, invalid foreign-key references, incompatible FK types, invalid data-type configuration, and SQL naming collisions. Relationship display names may repeat; relationship identity is always the stable UUID. SQL table/column collisions are reported as non-blocking warnings SQL001/SQL002 under the single catalog in `ARCHITECTURE.md`; they are not error-severity issues.
 - FR-VALID-06: The exact rule catalog is maintained in `ARCHITECTURE.md`; changes require approval.
 - FR-VALID-07: Canonical domain operations must reject edits that would create a disconnected relationship, an endpoint referencing a missing entity, or a key that is invalid for its owner or attribute kind. Validation remains the final authority.
 - FR-VALID-08: The backend re-validates every project write. A write containing error-severity issues is rejected even if the renderer bypasses its own save guard.
@@ -274,15 +274,19 @@ A project contains:
 - Owner: entity or relationship.
 - Name.
 - Kind: `simple`, `composite`, `multivalued`, or `derived`.
-- Key: `none`, `primary`, or `partial`.
+- Key: `none`, `primary`, `partial`, `foreign`, or `unique`.
 - Optional parent attribute ID for composite children.
-- SQLite data type affinity (`TEXT`, `INTEGER`, `REAL`, `BLOB`, `NUMERIC`), default `TEXT` (**Approved v1 scope, D-04**). No length or precision in v1.
+- Semantic data type: `VARCHAR`, `CHAR`, `INT`, `BIGINT`, `SMALLINT`, `DECIMAL`, `FLOAT`, `DOUBLE`, `DATE`, `TIME`, `DATETIME`, `TIMESTAMP`, `BOOLEAN`, `EMAIL`, or legacy `TEXT`.
+- Optional type configuration: `length` for `VARCHAR`/`CHAR`; `precision` and `scale` for `DECIMAL`.
+- Optional foreign-key reference metadata: referenced entity ID, referenced attribute ID, and resolved referenced key.
 - Optional derivation description for derived attributes (documentation only, never executed) (**Approved 2026-11-03**).
+
+New attributes default to `VARCHAR(255)`. `EMAIL` is stored semantically and emitted as `VARCHAR(254)` in SQL. Legacy `TEXT` attributes remain valid and preserve their stored meaning on save/load/export.
 
 ### 5.3 Relationship
 
 - Stable UUID.
-- Name.
+- Name. Relationship display names may be duplicated; identity and all behavior are keyed by the relationship UUID.
 - Kind: `regular` or `identifying`.
 - Exactly two endpoints (**Approved v1 scope, D-01**).
 - Optional attributes.
@@ -311,18 +315,21 @@ Validation is complemented by command-level guards: domain operations reject edi
 At minimum, validation must cover:
 
 - schema has at least one entity;
-- unique names for entities, relationships, and attributes within their owner;
+- unique names for entities and attributes within their owner; relationship display names may repeat but every relationship retains a unique stable UUID;
 - every attribute and relationship endpoint references an existing element;
 - strong entities have at least one primary key attribute;
 - weak entities have at least one partial key and an identifying relationship;
 - primary keys cannot be multivalued, derived, or composite parents;
 - weak entities cannot use primary keys; strong entities cannot use partial keys;
+- foreign keys reference existing entity attributes that are primary or unique keys, with compatible data-type configuration;
+- unique keys may be used for FK targets and do not replace required primary/partial keys;
 - composite attributes have valid children and no cycles;
 - multivalued and derived attributes have no children;
 - relationship endpoints are exactly two in v1;
 - identifying relationships connect exactly one weak entity to one strong owner, with weak-side cardinality `M` and mandatory participation;
 - a weak entity has exactly one identifying relationship in v1;
 - SQL table/column name collisions are surfaced before generation as non-blocking warnings SQL001/SQL002;
+- data-type configuration is valid for the selected semantic type;
 - every entity has at least one attribute (error SCH006; blocks project persistence and SQL readiness);
 - element IDs are unique across entities, relationships, entity attributes, and relationship attributes (error SCH008); `documentId` is excluded from this namespace;
 - self-referencing relationships are allowed but flagged as a warning for review.
@@ -378,7 +385,7 @@ The full catalog with codes is in `ARCHITECTURE.md`.
 - Multi-user collaboration, cloud sync, telemetry.
 - AI-assisted naming, validation, or generation (permanently out of scope).
 - DOCX export and configurable multi-page print layout beyond the required fitted A4/Letter PDF export.
-- Custom color themes, dark mode, user-supplied diagram themes.
+- ~~Custom color themes, dark mode, user-supplied diagram themes.~~ **Superseded for the approved reference-based UI redesign on 2026-11-22:** the dark purple application shell, explicit Light/Dark theme selection, accent selection, and dark-canvas white-notation display are in scope. Generated SVG, PNG, and PDF exports remain black-on-white; no user-supplied diagram export theme is introduced.
 - Executing generated SQL against a selected database server.
 - Auto-migration of existing databases.
 
@@ -425,7 +432,7 @@ D-01 through D-10 are approved. No decisions remain open. IDs match `DEVELOPMENT
 | D-09 | Python packaging runtime | Use Python 3.12 or 3.13 for PyInstaller compatibility unless 3.14 is proven | **Approved 2026-11-03** |
 | D-10 | Application name | **Relatix** | **Approved 2026-11-02** |
 
-The mandatory Interactive ER Diagram Editor requirement is confirmed core scope. All decisions D-01 through D-10 are approved. Final planning approval was granted on 2026-11-03. Phase 0 must not begin until separate explicit user authorization to start is given.
+The mandatory Interactive ER Diagram Editor requirement is confirmed core scope. All decisions D-01 through D-10 are approved. Final planning approval was granted on 2026-11-03. Phases 0–2 are committed, and Phase 3 Stage 1 is complete, independently verified, and uncommitted. Later phases require separate explicit user authorization.
 
 ---
 
@@ -443,3 +450,5 @@ The mandatory Interactive ER Diagram Editor requirement is confirmed core scope.
 | 0.8 | 2026-11-03 | Approved D-09: target Python 3.12 or 3.13 for the packaged PyInstaller backend unless the Phase 0 spike proves 3.14 compatibility; record the final runtime choice before packaging. All decisions D-01 through D-10 are now approved. |
 | 0.9 | 2026-11-03 | Approved the residual non-decision design items: derived-attribute derivation description, self-relationship role label, validation catalog baseline, v1 out-of-scope list, and the proposed project/source/backend layouts. Awaiting explicit final planning approval before Phase 0. |
 | 1.0 | 2026-11-03 | Explicit final planning approval granted. Requirements baseline approved; Phase 0 remains held pending separate authorization to start. |
+| 1.1 | 2026-11-05 | Status reconciliation: Phases 0–2 committed, Phase 3 Stage 1 complete and uncommitted, later stages unauthorized. No functional requirement changed. |
+| 1.2 | 2026-11-22 | User-approved UI redesign scope: dark purple application shell, Light/Dark theme and accent preferences, white-on-transparent Chen notation on the dark in-app canvas, and the nine reference-based screens. Export appearance remains black-on-white; no AI/generated artwork or new framework is introduced. |

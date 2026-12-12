@@ -6,7 +6,6 @@ def test_approved_catalog_is_complete_and_sql_codes_are_warnings() -> None:
     expected = [
         "SCH001",
         "SCH002",
-        "SCH003",
         "SCH004",
         "SCH005",
         "SCH006",
@@ -25,6 +24,10 @@ def test_approved_catalog_is_complete_and_sql_codes_are_warnings() -> None:
         "ATTR005",
         "ATTR006",
         "ATTR007",
+        "ATTR008",
+        "ATTR009",
+        "ATTR010",
+        "ATTR011",
         "REL001",
         "REL002",
         "REL003",
@@ -38,9 +41,10 @@ def test_approved_catalog_is_complete_and_sql_codes_are_warnings() -> None:
     ]
     assert list(CATALOG) == expected
     assert CATALOG["REL005"].severity is IssueSeverity.WARNING
+    assert CATALOG["ATTR009"].severity is IssueSeverity.WARNING
     assert all(CATALOG[code].severity is IssueSeverity.WARNING for code in expected[-4:])
     assert all(
         CATALOG[code].severity is IssueSeverity.ERROR
         for code in expected[:-4]
-        if code != "REL005"
+        if code not in {"REL005", "ATTR009"}
     )

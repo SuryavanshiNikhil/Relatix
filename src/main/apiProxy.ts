@@ -1,19 +1,19 @@
 import { ipcMain, net } from 'electron'
-import type { ApiErrorPayload, ApiRequest, ApiResponse } from '../preload/types'
+import type { ApiErrorPayload, ApiFailure, ApiRequest, ApiResponse } from '../preload/types'
 
 const ALLOWED_REQUESTS: Readonly<Record<string, readonly string[]>> = {
   '/api/v1/health': ['GET'],
+  '/api/v1/projects': ['GET', 'POST'],
+  '/api/v1/validate': ['POST'],
+  '/api/v1/sql/generate': ['POST'],
 }
 
 const REQUEST_TIMEOUT_MS = 10_000
 const MAX_PATH_LENGTH = 256
+const PROJECT_PATH_PATTERN =
+  /^\/api\/v1\/projects\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 
-function failure(
-  status: number,
-  code: string,
-  message: string,
-  details?: unknown,
-): ApiResponse<never> {
+function failure(status: number, code: string, message: string, details?: unknown): ApiFailure {
   const error: ApiErrorPayload = { code, message }
   if (details !== undefined) {
     error.details = details
@@ -50,7 +50,13 @@ export function isAllowedRequest(method: string, requestPath: string): boolean {
   }
 
   const allowedMethods = ALLOWED_REQUESTS[requestPath]
-  return allowedMethods?.includes(method.toUpperCase()) ?? false
+  if (allowedMethods?.includes(method.toUpperCase())) {
+    return true
+  }
+  if (PROJECT_PATH_PATTERN.test(requestPath)) {
+    return ['GET', 'PUT', 'DELETE'].includes(method.toUpperCase())
+  }
+  return false
 }
 
 function extractError(payload: unknown): ApiErrorPayload {
@@ -66,13 +72,37 @@ function extractError(payload: unknown): ApiErrorPayload {
   }
 }
 
+function logE2eApiFailure(
+  method: string,
+  requestPath: string,
+  status: number,
+  error: ApiErrorPayload,
+): void {
+  if (process.env.RELATIX_E2E !== '1') {
+    return
+  }
+  console.error(
+    `[relatix-api] ${method.toUpperCase()} ${requestPath} -> ${status} ${error.code}: ${error.message}`,
+  )
+}
+
 export function registerApiProxy({ baseUrl, token }: { baseUrl: string; token: string }): void {
   ipcMain.handle('api:request', async (_event, request: unknown): Promise<ApiResponse<unknown>> => {
+    const method =
+      isRecord(request) && typeof request.method === 'string' ? request.method : 'UNKNOWN'
+    const requestPath =
+      isRecord(request) && typeof request.path === 'string' ? request.path : 'unknown'
+    const fail = (status: number, code: string, message: string): ApiFailure => {
+      const result = failure(status, code, message)
+      logE2eApiFailure(method, requestPath, status, result.error)
+      return result
+    }
+
     if (!isApiRequest(request)) {
-      return failure(400, 'INVALID_REQUEST', 'The API request is malformed.')
+      return fail(400, 'INVALID_REQUEST', 'The API request is malformed.')
     }
     if (!isAllowedRequest(request.method, request.path)) {
-      return failure(403, 'FORBIDDEN', 'The API request is not allowlisted.')
+      return fail(403, 'FORBIDDEN', 'The API request is not allowlisted.')
     }
 
     const headers: Record<string, string> = {
@@ -81,11 +111,11 @@ export function registerApiProxy({ baseUrl, token }: { baseUrl: string; token: s
     }
 
     let body: string | undefined
-    if (request.method !== 'GET' && request.method !== 'DELETE') {
+    if (request.method !== 'GET') {
       try {
         body = JSON.stringify(request.body ?? {})
       } catch {
-        return failure(400, 'INVALID_REQUEST', 'The API request body is not serializable.')
+        return fail(400, 'INVALID_REQUEST', 'The API request body is not serializable.')
       }
       headers['Content-Type'] = 'application/json'
     }
@@ -107,20 +137,22 @@ export function registerApiProxy({ baseUrl, token }: { baseUrl: string; token: s
         try {
           payload = JSON.parse(text)
         } catch {
-          return failure(502, 'INVALID_BACKEND_RESPONSE', 'The backend returned invalid JSON.')
+          return fail(502, 'INVALID_BACKEND_RESPONSE', 'The backend returned invalid JSON.')
         }
       }
 
       if (!response.ok) {
-        return { ok: false, status: response.status, error: extractError(payload) }
+        const error = extractError(payload)
+        logE2eApiFailure(method, requestPath, response.status, error)
+        return { ok: false, status: response.status, error }
       }
 
       return { ok: true, status: response.status, data: payload }
     } catch (error) {
       if (error instanceof Error && error.name === 'AbortError') {
-        return failure(504, 'BACKEND_TIMEOUT', 'The Relatix backend did not respond in time.')
+        return fail(504, 'BACKEND_TIMEOUT', 'The Relatix backend did not respond in time.')
       }
-      return failure(502, 'BACKEND_UNAVAILABLE', 'Unable to reach the Relatix backend.')
+      return fail(502, 'BACKEND_UNAVAILABLE', 'Unable to reach the Relatix backend.')
     } finally {
       clearTimeout(timeout)
     }

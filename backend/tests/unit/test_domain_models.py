@@ -6,10 +6,10 @@ from pydantic import ValidationError
 from relatix_backend.domain.enums import (
     AttributeKind,
     Cardinality,
+    DataType,
     EntityKind,
     KeyStatus,
     Participation,
-    SQLiteAffinity,
 )
 from relatix_backend.domain.models import (
     Attribute,
@@ -31,7 +31,10 @@ def test_models_apply_approved_defaults() -> None:
     document = SchemaDocument(document_id=DOCUMENT_ID, name="Example")
 
     assert attribute.kind is AttributeKind.SIMPLE
-    assert attribute.data_type is SQLiteAffinity.TEXT
+    assert attribute.data_type is DataType.VARCHAR
+    assert attribute.length == 255
+    assert attribute.precision is None
+    assert attribute.scale is None
     assert attribute.key_status is KeyStatus.NONE
     assert entity.kind is EntityKind.STRONG
     assert relationship.identifying is False

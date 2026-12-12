@@ -8,9 +8,11 @@
   "license": "SEE LICENSE IN LICENSE",
   "scripts": {
     "dev": "node scripts/dev.mjs",
-    "test": "npm run test:backend && npm run test:renderer",
+    "test": "npm run test:backend && npm run test:config && npm run test:renderer",
     "test:renderer": "vitest run",
+    "test:config": "node --test tests/node/*.test.mjs",
     "test:backend": "backend\\.venv\\Scripts\\python.exe -m pytest backend/tests -c backend/pyproject.toml",
+    "test:e2e": "playwright test",
     "lint": "eslint . && backend\\.venv\\Scripts\\python.exe -m ruff check backend",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
@@ -22,10 +24,12 @@
     "package": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/package.ps1"
   },
   "dependencies": {
+    "elkjs": "0.12.1",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@playwright/test": "1.65.1",
     "@testing-library/dom": "10.4.2",
     "@testing-library/jest-dom": "7.0.1",
     "@testing-library/react": "16.3.3",
@@ -62,10 +66,15 @@
       {
         "from": "backend/dist/relatix-backend",
         "to": "backend"
+      },
+      {
+        "from": "resources/icon",
+        "to": "icon"
       }
     ],
     "asar": true,
     "win": {
+      "icon": "resources/icon/relatix.ico",
       "target": [
         {
           "target": "nsis",
@@ -78,7 +87,10 @@
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
-      "createDesktopShortcut": true
+      "createDesktopShortcut": true,
+      "installerIcon": "resources/icon/relatix.ico",
+      "uninstallerIcon": "resources/icon/relatix.ico",
+      "installerHeaderIcon": "resources/icon/relatix.ico"
     }
   }
 }

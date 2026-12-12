@@ -1,9 +1,9 @@
 # ARCHITECTURE.md
 
 Project: **Relatix - Rule-Based Chen ER Diagram Generator**
-Document status: Approved architecture baseline (2026-11-03); Phase 0 not started
-Version: 1.0 (approved architecture baseline)
-Last updated: 2026-11-03
+Document status: Approved architecture baseline with a dev-only startup token exception; Phase 3 Days 1-7 complete. Duplicate relationship names, explicit FK/unique key metadata, and expanded semantic attribute types were approved on 2026-11-22; Phase 2 implementation is authorized next, with later phases gated separately.
+Version: 1.3 (approved model/capability amendments)
+Last updated: 2026-11-22
 Final product name: **Relatix** (approved 2026-11-02)
 
 This document defines the technical design. Requirement details are in `PROJECT_REQUIREMENTS.md`. Status and next steps are in `DEVELOPMENT_PROGRESS.md`. The Interactive ER Diagram Editor is mandatory core functionality, not an optional extension. PDF is a mandatory derived export; editable SVG remains the primary diagram export.
@@ -66,7 +66,7 @@ The renderer never holds the backend token. Direct renderer-to-backend HTTP is n
 
 ### ADR-001: Local Python sidecar, not embedded Python
 
-**Decision:** The backend runs as a separately packaged PyInstaller executable, spawned by Electron main on `127.0.0.1` with an ephemeral port and a per-launch token.
+**Decision:** The backend runs as a separately packaged PyInstaller executable, spawned by Electron main on `127.0.0.1` with an ephemeral port and a per-launch token. In `npm run dev`, the orchestrator starts the Python backend once and Electron attaches to it; the development token is generated once and persisted only in gitignored `.env.development.local`.
 
 **Why:** Keeps FastAPI/Pydantic as the single rules and validation authority, isolates crashes, and is testable independently.
 
@@ -140,7 +140,7 @@ The renderer never holds the backend token. Direct renderer-to-backend HTTP is n
 
 **Why:** Professional appearance, consistent exports, and testable layout.
 
-**Trade-offs:** No themes in v1.
+**Trade-offs:** No diagram export themes. The approved 2026-11-22 reference-based UI redesign adds application-shell Light/Dark and accent preferences and a dark in-app canvas presentation; serialization continues to emit the original black-on-white notation tokens.
 
 ### ADR-010: Zustand for renderer state
 
@@ -266,11 +266,13 @@ The renderer never holds the backend token. Direct renderer-to-backend HTTP is n
 - Entity, relationship, and attribute names are trimmed, non-empty, at most 100 characters, and contain no control characters. Names may contain Unicode.
 - Arrays preserve declaration order. Determinism of layout (for new nodes), SQL column order, and export ordering depends on this.
 - `parentId` refers to an attribute in the same owner's `attributes` array. The parent must be `composite`. Cycles are forbidden.
-- Attribute `key` is `primary` only for strong entities, `partial` only for weak entities, and `none` for relationship attributes. Keys only apply to simple leaf attributes.
+- Attribute `keyStatus` is `primary` only for strong entities, `partial` only for weak entities, `foreign` or `unique` only for simple leaf entity attributes, and `none` otherwise. Relationship attributes cannot be primary, partial, foreign, or unique. Keys apply only to simple leaf attributes.
+- Foreign-key attributes carry explicit reference metadata: referenced entity, referenced attribute, and referenced key. The referenced attribute must be a primary or unique simple leaf attribute on the referenced entity, and type configuration must be compatible.
 - A weak entity has exactly one identifying relationship to a strong owner in v1.
 - An identifying relationship has one weak endpoint with cardinality `M` and mandatory participation, and one strong endpoint with cardinality `1`.
 - Relationship endpoints reference existing entities. Exactly two endpoints in v1.
-- `dataType` is one of `TEXT`, `INTEGER`, `REAL`, `BLOB`, `NUMERIC`; default `TEXT`.
+- Relationship display names are not unique identifiers; relationship UUIDs are. Entity names are unique case-insensitively; attribute names are unique case-insensitively within their owner.
+- `dataType` is a semantic type: `VARCHAR`, `CHAR`, `INT`, `BIGINT`, `SMALLINT`, `DECIMAL`, `FLOAT`, `DOUBLE`, `DATE`, `TIME`, `DATETIME`, `TIMESTAMP`, `BOOLEAN`, `EMAIL`, or legacy `TEXT`. `VARCHAR` defaults to length 255; `CHAR` requires a length; `DECIMAL` requires precision and scale; `EMAIL` is semantic and maps to SQL `VARCHAR(254)`. Legacy `TEXT` remains valid for backward compatibility.
 - Layout keys may reference deleted elements transiently; the layout reconciler prunes them.
 - Schema and layout versions are independent integers. Unknown versions are rejected with an upgrade-required error.
 
@@ -443,7 +445,7 @@ Validation is paired with command-level guards in the schema domain layer. Guard
 |---|---|---|
 | SCH001 | error | Schema must contain at least one entity |
 | SCH002 | error | Entity names must be unique case-insensitively |
-| SCH003 | error | Relationship names must be unique case-insensitively |
+| SCH003 | retired | Reserved. Relationship names may be duplicated; identity is the stable UUID. |
 | SCH004 | error | Attribute names must be unique case-insensitively within their owner |
 | SCH005 | error | Every attribute parent and relationship endpoint must reference an existing element |
 | SCH006 | error | Entity has no attributes |
@@ -462,6 +464,10 @@ Validation is paired with command-level guards in the schema domain layer. Guard
 | ATTR005 | error | Keys may only be assigned to simple leaf attributes |
 | ATTR006 | error | Multivalued, derived, or composite attributes cannot be keys |
 | ATTR007 | error | Relationship attributes cannot have key status |
+| ATTR008 | error | Foreign-key reference is missing, targets a missing element, or targets a non-key attribute |
+| ATTR009 | error | Foreign-key and referenced key data-type configuration are incompatible |
+| ATTR010 | error | Data-type configuration is invalid for the selected semantic type |
+| ATTR011 | error | Foreign-key references are only valid on simple leaf entity attributes |
 | REL001 | error | Relationship must have exactly two endpoints |
 | REL002 | error | Endpoint entity must exist |
 | REL003 | error | Identifying relationship must have exactly one weak and one strong endpoint |
@@ -473,7 +479,7 @@ Validation is paired with command-level guards in the schema domain layer. Guard
 | SQL003 | warning | Derived attribute omitted from SQL |
 | SQL004 | warning | Mandatory participation is not enforceable by SQLite constraints for this mapping |
 
-SQL001-SQL004 are produced from the relational mapping plan. The SQL generation endpoint returns the same warning codes alongside the generated DDL so the UI does not have two warning vocabularies. They never block generation. SQL001-SQL004 are the only `SQL`-prefixed issue codes and all are warnings; there are no `SQL`-prefixed error codes. SQL naming collisions are resolved deterministically as SQL001/SQL002 warnings, not errors. `VALIDATION_FAILED` is an API error-envelope code, not a validation issue code.
+SQL001-SQL004 are produced from the relational mapping plan. The SQL generation endpoint returns the same warning codes alongside the generated DDL so the UI does not have two warning vocabularies. They never block generation. SQL001-SQL004 are the only `SQL`-prefixed issue codes and all are warnings; there are no `SQL`-prefixed error codes. SQL naming collisions are resolved deterministically as SQL001/SQL002 warnings, not errors. `VALIDATION_FAILED` is an API error-envelope code, not a validation issue code. `SCH003` is retired and must not be reintroduced as an active validation issue; existing tests and fixtures that assert it must be replaced as part of the approved Phase 2 change.
 
 SCH008 covers the global element-ID namespace across entities, relationships, entity attributes, and relationship attributes. `documentId` is excluded because it identifies the document rather than a schema element. Duplicate occurrences are reported individually with target location metadata (`ownerKind`, `ownerId`, `collection`, and `collectionIndex`); endpoint targets use the relationship ID plus a zero-based `endpointIndex`. Duplicate detection occurs before any single-value index is built, so no object can be silently overwritten. Validation issue identity excludes the generated message and includes the complete target location and sorted related IDs.
 
@@ -486,14 +492,14 @@ Mapping rules (SQLite dialect, deterministic):
 1. **Strong entity** → table with one column per simple leaf attribute. Composite attributes are flattened to their leaves; the parent ellipse is structural only. Effective primary key → `PRIMARY KEY`. Key columns are `NOT NULL`.
 2. **Weak entity** → table with owner effective-key columns plus partial-key columns. `PRIMARY KEY (owner keys..., partial keys...)`, foreign key to the owner table. The identifying relationship itself creates no additional table. Relationship attributes on the identifying relationship are stored on the weak entity table; simple and composite leaf attributes become columns, derived attributes are omitted with warning SQL003, and multivalued attributes use helper tables keyed by the weak entity effective key.
 3. **Multivalued attribute** on entity E → table `<E>_<attribute path>` with E's effective-key columns, the value column, `PRIMARY KEY (key columns..., value)`, and a foreign key to E.
-4. **1:M relationship** → foreign key on the M-side table referencing the 1-side effective key. Nullability is `NOT NULL` when the M-side participation is mandatory, otherwise nullable. Relationship attributes become columns on the M-side table.
+4. **1:M relationship** → foreign key on the M-side table referencing the 1-side effective key. When the user defines an explicit FK attribute for that relationship endpoint, the generator reuses that attribute's name and semantic type configuration; otherwise it derives a deterministic FK column name. Nullability is `NOT NULL` when the M-side participation is mandatory, otherwise nullable. Relationship attributes become columns on the M-side table.
 5. **M:M relationship** → junction table with foreign keys to both entities' effective keys. `PRIMARY KEY` covers all FK columns. Relationship attributes become columns. Mandatory participation cannot be enforced by DDL → warning SQL004.
-6. **1:1 relationship** → foreign key on the endpoint selected by rule: prefer a mandatory endpoint; if both are equal, the second endpoint. Add `UNIQUE` on the FK columns. Nullability follows the holder's participation. A mandatory non-holder participation cannot be fully enforced → warning SQL004.
+6. **1:1 relationship** → foreign key on the endpoint selected by rule: prefer a mandatory endpoint; if both are equal, the second endpoint. Add `UNIQUE` on the FK columns. An explicit FK attribute on the selected endpoint is reused when compatible. Nullability follows the holder's participation. A mandatory non-holder participation cannot be fully enforced → warning SQL004.
 7. **Relationship attributes** follow the related table: M-side table for 1:M, FK-holder table for 1:1, junction table for M:M, and the weak entity table for identifying relationships. Composite attributes flatten; derived attributes are omitted with warning SQL003; multivalued relationship attributes create helper tables keyed by the relationship instance key, except identifying relationships, which use the weak entity effective key.
 8. **Self-relationships** use role labels where present and the same rules; FK columns are prefixed/resolved deterministically on collision.
 9. **Derived attributes** are omitted from DDL with warning SQL003. No triggers or views are generated in v1.
 10. **Identifier handling:** all identifiers are double-quoted, with embedded quotes doubled. NUL and control characters are rejected by validation. Table/column name candidates preserve user names unless a collision occurs; collisions are resolved by deterministic suffixing (`_2`, `_3`, ...) with warning SQL001/SQL002.
-11. **Types:** SQLite affinity names are emitted directly (`TEXT`, `INTEGER`, `REAL`, `BLOB`, `NUMERIC`); default `TEXT`; no length or precision in v1 (D-04 approved 2026-11-02).
+11. **Types:** Semantic types are emitted as deterministic SQL column types. `VARCHAR(n)` and `CHAR(n)` emit parameterized types; `DECIMAL(p,s)` emits precision/scale; `INT/BIGINT/SMALLINT/FLOAT/DOUBLE/DATE/TIME/DATETIME/TIMESTAMP/BOOLEAN` emit their SQL type names; `EMAIL` is semantic in the schema and emits `VARCHAR(254)`. Legacy `TEXT` remains supported and is emitted as `TEXT` for backward compatibility. D-04 is superseded by the 2026-11-22 approved amendment.
 12. **Output:** begins with `PRAGMA foreign_keys = ON;` followed by `CREATE TABLE` statements. Statement order follows entity declaration order, then relationship/attribute helper tables in declaration order. No transaction wrapper is included in the generated text.
 13. **Determinism:** the same schema and options produce identical text. SQL is generated only when validation has zero errors.
 
@@ -702,7 +708,7 @@ SVG structure (conceptual):
 - Composite relationships render as SVG lines from parent to child.
 - Relationship diamonds are `<polygon>`; identifying relationships nest two diamonds.
 - Mandatory participation uses two parallel connector lines; optional uses one.
-- Cardinality labels `1`/`M` sit near endpoints; a summary label (1:1, 1:M, M:M) is rendered near the relationship when enabled.
+- Cardinality labels `1`/`M` sit near endpoints. The derived summary (1:1, 1:M, M:M) remains canonical schema data but is not drawn inside the relationship diamond; only endpoint labels are rendered on the diagram.
 - Connector geometry intersects the actual border of rectangles, ellipses, and diamond polygons. Self-relationships use a looped path.
 - Connector paths are recomputed from the canonical schema and layout on every render. There is no separately stored connector model and no free-floating line.
 - Relationship endpoint handles can be dragged to another existing entity. The operation updates the canonical endpoint atomically, reroutes connectors, validates, and creates one undo entry.
@@ -745,7 +751,7 @@ After node and attribute placement, a deterministic routing pass computes each c
 1. Choose anchors on the source/target borders based on relative node centers.
 2. Try the straight segment; if it intersects an unrelated node (excluding owner/attribute groups), generate a small set of candidate two-segment paths around the obstacle.
 3. Score candidates by node intersections, crossing count, length, and bend count in that order.
-4. Reserve label boxes for cardinality and the cardinality summary; place labels on the least-overlapping side of the segment.
+4. Reserve label boxes for endpoint cardinality labels; place labels on the least-overlapping side of the segment.
 5. Draw mandatory participation as two parallel segments with a fixed offset; optional as one.
 6. Recompute on every schema or layout change. Endpoint reassignment updates schema first, then reroutes.
 
@@ -814,14 +820,14 @@ If no acceptable route exists, the least-bad deterministic route is used. Connec
 
 ### 6.2 Backend Lifecycle
 
-1. Acquire single-instance lock.
+1. Acquire the Electron single-instance lock; `npm run dev` additionally acquires a filesystem startup lock so duplicate development launches are rejected or recovered.
 2. Resolve `userData` paths and logs.
-3. Generate a 32-byte random token.
-4. Select a free localhost port; pass `RELATIX_PORT`, `RELATIX_TOKEN`, `RELATIX_DB_PATH`, `RELATIX_LOG_PATH` to the sidecar.
-5. Spawn `backend/relatix-backend.exe` (packaged) or the configured Python/uvicorn command (development), `windowsHide: true`.
-6. Poll `/health` with the token for up to 15 seconds; surface a startup error with log location on failure.
+3. In packaged production, generate a 32-byte random token. In `npm run dev`, `scripts/dev.mjs` loads or generates the token in gitignored `.env.development.local`, selects a free localhost port, and passes both values to Electron through main-process-only `RELATIX_DEV_BACKEND_*` variables.
+4. Select a free localhost port unless the dev orchestrator already provided one; pass `RELATIX_PORT`, `RELATIX_TOKEN`, `RELATIX_DB_PATH`, `RELATIX_LOG_PATH` to the sidecar.
+5. Spawn `backend/relatix-backend.exe` (packaged) or the configured Python/uvicorn command (standalone development), `windowsHide: true`. Under `npm run dev`, skip spawning because the orchestrator owns the backend process.
+6. Poll `/health` with the token for up to 15 seconds; surface a startup error with log location on failure. The dev orchestrator separately waits for `/health` and the projects endpoint before starting Electron.
 7. Proxy renderer API requests; attach token; return structured status.
-8. On quit, request graceful shutdown, then terminate the child tree if needed. Avoid orphan processes.
+8. On quit, request graceful shutdown, then terminate the child tree if needed. `npm run dev` also stops both backend and frontend child trees on exit, signals, stale locks, or unexpected child exit. Avoid orphan processes.
 9. On unexpected backend exit, notify the renderer, disable persistence-dependent actions, and offer retry. Do not silently restart in a loop.
 
 Log files live under `userData/logs`. stdout/stderr are captured with size limiting. Tokens and full project bodies are never logged.
@@ -850,10 +856,11 @@ No generic `readFile`, `writeFile`, `exec`, URL fetching, or DB access is expose
 
 ### 7.1 Development
 
-- Electron main spawns the backend using the local Python environment and `uvicorn` in development, or a prebuilt sidecar when configured.
+- `npm run dev` starts the Python backend once, waits for health and the projects endpoint, then starts Vite and Electron. Electron attaches to that backend without spawning a duplicate.
+- Standalone Electron development without the orchestrator still spawns the backend using the local Python environment and `uvicorn`, or a prebuilt sidecar when configured.
 - Renderer served by Vite/electron-vite with HMR.
 - API types regenerated from the backend OpenAPI export.
-- `.env` files are not used for secrets; the token is generated at runtime.
+- Production and standalone Electron startup generate the token at runtime. The only `.env` exception is the gitignored `.env.development.local` used by `npm run dev`; it stores a local-only token and port, is never loaded into production packaging, and never exposes the token to the renderer.
 
 ### 7.2 Production
 
@@ -930,6 +937,14 @@ Dependency additions require approval and a documented reason in `DEVELOPMENT_PR
 - Store/service tests with a mocked preload API: validation sequencing, autosave debounce, conflict handling.
 - Contract fixture tests against generated types.
 
+### 9.2a Automated desktop E2E (Playwright)
+- `npm run test:e2e` starts the real app through `scripts/dev.mjs --e2e` and attaches Playwright to Electron over a local CDP endpoint. No browser binary is downloaded or used.
+- E2E mode isolates `userData`, the backend SQLite database, recovery data, exports, logs, and reports under `e2e-artifacts/`. The isolated state is wiped once when the web server starts and preserved across in-run Electron restarts.
+- The main process exposes E2E-only hooks: sanitized backend API failure logging in `apiProxy`, direct atomic writes to the E2E export directory in `exports`, and a dedicated `userData` path. These hooks are inactive in production.
+- Crash recovery is simulated by writing `e2e-restart.json`, closing CDP, and killing the Electron process tree; `dev.mjs` relaunches Electron with an incremented `launchId` and rewrites the ready file.
+- Cursor-centered wheel zoom attaches a native non-passive `wheel` listener to the SVG because React's `onWheel` listener is passive in the current runtime.
+- The PDF print adapter maps `BrowserWindow.webContents` to the export manager, loads the vector print surface from a local `data:` URL, and clears the load timer on every failure path.
+
 ### 9.3 Manual/packaged smoke (Windows)
 - Clean install, launch offline, create via wizard and manual builder, edit, undo/redo, save/reopen, relayout, export SVG/PNG/PDF/JSON/SQL, open the PDF in a standard viewer, run generated SQL in an external SQLite client, quit and verify no orphan backend process.
 - Simulate a crash with invalid unsaved edits; verify the saved project is unchanged, the recovery prompt appears, and recovered data cannot auto-save until valid.
@@ -965,7 +980,7 @@ Dependency additions require approval and a documented reason in `DEVELOPMENT_PR
 
 ## 11. Phase Plan Reference
 
-The authoritative phase checklist, acceptance criteria, and status live in `DEVELOPMENT_PROGRESS.md`. Planning is approved (2026-11-03), but Phase 0 and implementation must not begin until separate explicit user authorization is given.
+The authoritative phase checklist, acceptance criteria, and status live in `DEVELOPMENT_PROGRESS.md`. Phases 0–2 are committed. Phase 3 Stage 1 is complete, independently verified, and uncommitted; Phase 3 Stages 2–7 and all later phases require separate explicit user authorization.
 
 ---
 
@@ -983,3 +998,6 @@ The authoritative phase checklist, acceptance criteria, and status live in `DEVE
 | 0.8 | 2026-11-03 | Approved D-09: target Python 3.12/3.13 for the packaged PyInstaller backend unless the Phase 0 spike proves 3.14 compatibility. All decisions D-01 through D-10 are approved. |
 | 0.9 | 2026-11-03 | Approved the backend package layout, renderer source layout, and project folder structure baselines. Validation catalog, derived-attribute description, self-relationship role label, and v1 out-of-scope list approved in the requirements baseline. Awaiting explicit final planning approval. |
 | 1.0 | 2026-11-03 | Explicit final planning approval granted. Architecture baseline approved; Phase 0 remains held pending separate authorization to start. |
+| 1.1 | 2026-11-05 | Status reconciliation: Phases 0–2 committed, Phase 3 Stage 1 complete and uncommitted, later stages unauthorized. No architectural behavior changed. |
+| 1.2 | 2026-11-21 | Added dev-only startup orchestration: one managed backend process, gitignored `.env.development.local` token/port, Electron attach mode, startup lock, child-tree shutdown, and preserved production per-launch token behavior. |
+| 1.3 | 2026-11-21 | Documented real-desktop Playwright E2E verification over CDP, isolated E2E state/export hooks, Electron restart simulation, non-passive wheel zoom, and the `webContents`-backed PDF print adapter. No production architecture behavior changed. |

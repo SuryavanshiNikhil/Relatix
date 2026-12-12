@@ -5,8 +5,8 @@
         "additionalProperties": false,
         "properties": {
           "dataType": {
-            "$ref": "#/components/schemas/SQLiteAffinity",
-            "default": "TEXT"
+            "$ref": "#/components/schemas/DataType",
+            "default": "VARCHAR"
           },
           "derivationDescription": {
             "anyOf": [
@@ -20,6 +20,32 @@
             "default": null,
             "title": "Derivationdescription"
           },
+          "foreignKeyAttributeId": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Foreignkeyattributeid"
+          },
+          "foreignKeyEntityId": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Foreignkeyentityid"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -32,6 +58,18 @@
           "kind": {
             "$ref": "#/components/schemas/AttributeKind",
             "default": "simple"
+          },
+          "length": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Length"
           },
           "name": {
             "title": "Name",
@@ -49,6 +87,30 @@
             ],
             "default": null,
             "title": "Parentid"
+          },
+          "precision": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Precision"
+          },
+          "scale": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Scale"
           }
         },
         "required": [
@@ -75,6 +137,196 @@
         ],
         "title": "Cardinality",
         "type": "string"
+      },
+      "CardinalityLabelLayout": {
+        "additionalProperties": false,
+        "properties": {
+          "bounds": {
+            "$ref": "#/components/schemas/LayoutBounds"
+          },
+          "endpointIndex": {
+            "maximum": 1,
+            "minimum": 0,
+            "title": "Endpointindex",
+            "type": "integer"
+          },
+          "relationshipId": {
+            "format": "uuid",
+            "title": "Relationshipid",
+            "type": "string"
+          },
+          "zIndex": {
+            "default": 0,
+            "maximum": 1000000,
+            "minimum": -1000000,
+            "title": "Zindex",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "relationshipId",
+          "endpointIndex",
+          "bounds"
+        ],
+        "title": "CardinalityLabelLayout",
+        "type": "object"
+      },
+      "ConnectorRoute": {
+        "additionalProperties": false,
+        "properties": {
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/LayoutPoint"
+            },
+            "minItems": 2,
+            "title": "Points",
+            "type": "array"
+          },
+          "source": {
+            "discriminator": {
+              "mapping": {
+                "element": "#/components/schemas/ElementReference",
+                "relationshipEndpoint": "#/components/schemas/RelationshipEndpointReference"
+              },
+              "propertyName": "refKind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ElementReference"
+              },
+              {
+                "$ref": "#/components/schemas/RelationshipEndpointReference"
+              }
+            ],
+            "title": "Source"
+          },
+          "sourceAnchor": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LayoutAnchor"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "target": {
+            "discriminator": {
+              "mapping": {
+                "element": "#/components/schemas/ElementReference",
+                "relationshipEndpoint": "#/components/schemas/RelationshipEndpointReference"
+              },
+              "propertyName": "refKind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ElementReference"
+              },
+              {
+                "$ref": "#/components/schemas/RelationshipEndpointReference"
+              }
+            ],
+            "title": "Target"
+          },
+          "targetAnchor": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LayoutAnchor"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "source",
+          "target",
+          "points"
+        ],
+        "title": "ConnectorRoute",
+        "type": "object"
+      },
+      "DataType": {
+        "enum": [
+          "VARCHAR",
+          "CHAR",
+          "INT",
+          "BIGINT",
+          "SMALLINT",
+          "DECIMAL",
+          "FLOAT",
+          "DOUBLE",
+          "DATE",
+          "TIME",
+          "DATETIME",
+          "TIMESTAMP",
+          "BOOLEAN",
+          "EMAIL",
+          "TEXT",
+          "INTEGER",
+          "REAL",
+          "BLOB",
+          "NUMERIC"
+        ],
+        "title": "DataType",
+        "type": "string"
+      },
+      "ElementLayout": {
+        "additionalProperties": false,
+        "properties": {
+          "bounds": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LayoutBounds"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "elementId": {
+            "format": "uuid",
+            "title": "Elementid",
+            "type": "string"
+          },
+          "zIndex": {
+            "default": 0,
+            "maximum": 1000000,
+            "minimum": -1000000,
+            "title": "Zindex",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "elementId"
+        ],
+        "title": "ElementLayout",
+        "type": "object"
+      },
+      "ElementReference": {
+        "additionalProperties": false,
+        "properties": {
+          "elementId": {
+            "format": "uuid",
+            "title": "Elementid",
+            "type": "string"
+          },
+          "refKind": {
+            "const": "element",
+            "title": "Refkind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "refKind",
+          "elementId"
+        ],
+        "title": "ElementReference",
+        "type": "object"
       },
       "Entity": {
         "additionalProperties": false,
@@ -276,10 +528,228 @@
         "enum": [
           "none",
           "primary",
-          "partial"
+          "partial",
+          "foreign",
+          "unique"
         ],
         "title": "KeyStatus",
         "type": "string"
+      },
+      "LayoutAnchor": {
+        "additionalProperties": false,
+        "properties": {
+          "offset": {
+            "default": 0.5,
+            "title": "Offset",
+            "type": "number"
+          },
+          "side": {
+            "enum": [
+              "top",
+              "right",
+              "bottom",
+              "left"
+            ],
+            "title": "Side",
+            "type": "string"
+          }
+        },
+        "required": [
+          "side"
+        ],
+        "title": "LayoutAnchor",
+        "type": "object"
+      },
+      "LayoutBounds": {
+        "additionalProperties": false,
+        "properties": {
+          "height": {
+            "title": "Height",
+            "type": "number"
+          },
+          "width": {
+            "title": "Width",
+            "type": "number"
+          },
+          "x": {
+            "title": "X",
+            "type": "number"
+          },
+          "y": {
+            "title": "Y",
+            "type": "number"
+          }
+        },
+        "required": [
+          "width",
+          "height",
+          "x",
+          "y"
+        ],
+        "title": "LayoutBounds",
+        "type": "object"
+      },
+      "LayoutDocument": {
+        "additionalProperties": false,
+        "properties": {
+          "attributes": {
+            "items": {
+              "$ref": "#/components/schemas/ElementLayout"
+            },
+            "title": "Attributes",
+            "type": "array"
+          },
+          "cardinalityLabels": {
+            "items": {
+              "$ref": "#/components/schemas/CardinalityLabelLayout"
+            },
+            "title": "Cardinalitylabels",
+            "type": "array"
+          },
+          "connectors": {
+            "items": {
+              "$ref": "#/components/schemas/ConnectorRoute"
+            },
+            "title": "Connectors",
+            "type": "array"
+          },
+          "entities": {
+            "items": {
+              "$ref": "#/components/schemas/ElementLayout"
+            },
+            "title": "Entities",
+            "type": "array"
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/LayoutGroup"
+            },
+            "title": "Groups",
+            "type": "array"
+          },
+          "layoutVersion": {
+            "exclusiveMinimum": 0,
+            "title": "Layoutversion",
+            "type": "integer"
+          },
+          "lockedElementIds": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Lockedelementids",
+            "type": "array"
+          },
+          "relationships": {
+            "items": {
+              "$ref": "#/components/schemas/RelationshipLayout"
+            },
+            "title": "Relationships",
+            "type": "array"
+          },
+          "schemaDocumentId": {
+            "format": "uuid",
+            "title": "Schemadocumentid",
+            "type": "string"
+          },
+          "viewport": {
+            "$ref": "#/components/schemas/LayoutViewport"
+          }
+        },
+        "required": [
+          "layoutVersion",
+          "schemaDocumentId",
+          "viewport"
+        ],
+        "title": "LayoutDocument",
+        "type": "object"
+      },
+      "LayoutGroup": {
+        "additionalProperties": false,
+        "properties": {
+          "groupId": {
+            "format": "uuid",
+            "title": "Groupid",
+            "type": "string"
+          },
+          "memberIds": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Memberids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "groupId",
+          "memberIds"
+        ],
+        "title": "LayoutGroup",
+        "type": "object"
+      },
+      "LayoutPoint": {
+        "additionalProperties": false,
+        "properties": {
+          "x": {
+            "title": "X",
+            "type": "number"
+          },
+          "y": {
+            "title": "Y",
+            "type": "number"
+          }
+        },
+        "required": [
+          "x",
+          "y"
+        ],
+        "title": "LayoutPoint",
+        "type": "object"
+      },
+      "LayoutSize": {
+        "additionalProperties": false,
+        "properties": {
+          "height": {
+            "title": "Height",
+            "type": "number"
+          },
+          "width": {
+            "title": "Width",
+            "type": "number"
+          }
+        },
+        "required": [
+          "width",
+          "height"
+        ],
+        "title": "LayoutSize",
+        "type": "object"
+      },
+      "LayoutViewport": {
+        "additionalProperties": false,
+        "properties": {
+          "panX": {
+            "title": "Panx",
+            "type": "number"
+          },
+          "panY": {
+            "title": "Pany",
+            "type": "number"
+          },
+          "zoom": {
+            "title": "Zoom",
+            "type": "number"
+          }
+        },
+        "required": [
+          "zoom",
+          "panX",
+          "panY"
+        ],
+        "title": "LayoutViewport",
+        "type": "object"
       },
       "Participation": {
         "enum": [
@@ -288,6 +758,177 @@
         ],
         "title": "Participation",
         "type": "string"
+      },
+      "ProjectCreateRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "default": "",
+            "title": "Description",
+            "type": "string"
+          },
+          "layout": {
+            "$ref": "#/components/schemas/LayoutDocument"
+          },
+          "name": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "schema": {
+            "$ref": "#/components/schemas/SchemaDocument"
+          }
+        },
+        "required": [
+          "name",
+          "schema",
+          "layout"
+        ],
+        "title": "ProjectCreateRequest",
+        "type": "object"
+      },
+      "ProjectDeleteRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "expectedRevision": {
+            "minimum": 0,
+            "title": "Expectedrevision",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "expectedRevision"
+        ],
+        "title": "ProjectDeleteRequest",
+        "type": "object"
+      },
+      "ProjectRecord": {
+        "additionalProperties": false,
+        "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "title": "Createdat",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "layout": {
+            "$ref": "#/components/schemas/LayoutDocument"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "integer"
+          },
+          "schema": {
+            "$ref": "#/components/schemas/SchemaDocument"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "title": "Updatedat",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "schema",
+          "layout",
+          "revision",
+          "createdAt",
+          "updatedAt"
+        ],
+        "title": "ProjectRecord",
+        "type": "object"
+      },
+      "ProjectSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "title": "Createdat",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "integer"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "title": "Updatedat",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "revision",
+          "createdAt",
+          "updatedAt"
+        ],
+        "title": "ProjectSummary",
+        "type": "object"
+      },
+      "ProjectUpdateRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "default": "",
+            "title": "Description",
+            "type": "string"
+          },
+          "expectedRevision": {
+            "minimum": 0,
+            "title": "Expectedrevision",
+            "type": "integer"
+          },
+          "layout": {
+            "$ref": "#/components/schemas/LayoutDocument"
+          },
+          "name": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "schema": {
+            "$ref": "#/components/schemas/SchemaDocument"
+          }
+        },
+        "required": [
+          "name",
+          "schema",
+          "layout",
+          "expectedRevision"
+        ],
+        "title": "ProjectUpdateRequest",
+        "type": "object"
       },
       "Relationship": {
         "additionalProperties": false,
@@ -363,16 +1004,59 @@
         "title": "RelationshipEndpoint",
         "type": "object"
       },
-      "SQLiteAffinity": {
-        "enum": [
-          "TEXT",
-          "INTEGER",
-          "REAL",
-          "BLOB",
-          "NUMERIC"
+      "RelationshipEndpointReference": {
+        "additionalProperties": false,
+        "properties": {
+          "endpointIndex": {
+            "maximum": 1,
+            "minimum": 0,
+            "title": "Endpointindex",
+            "type": "integer"
+          },
+          "refKind": {
+            "const": "relationshipEndpoint",
+            "title": "Refkind",
+            "type": "string"
+          },
+          "relationshipId": {
+            "format": "uuid",
+            "title": "Relationshipid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "refKind",
+          "relationshipId",
+          "endpointIndex"
         ],
-        "title": "SQLiteAffinity",
-        "type": "string"
+        "title": "RelationshipEndpointReference",
+        "type": "object"
+      },
+      "RelationshipLayout": {
+        "additionalProperties": false,
+        "properties": {
+          "bounds": {
+            "$ref": "#/components/schemas/LayoutBounds"
+          },
+          "elementId": {
+            "format": "uuid",
+            "title": "Elementid",
+            "type": "string"
+          },
+          "zIndex": {
+            "default": 0,
+            "maximum": 1000000,
+            "minimum": -1000000,
+            "title": "Zindex",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "elementId",
+          "bounds"
+        ],
+        "title": "RelationshipLayout",
+        "type": "object"
       },
       "SchemaDocument": {
         "additionalProperties": false,
@@ -576,6 +1260,227 @@
           }
         ],
         "summary": "Sidecar readiness"
+      }
+    },
+    "/api/v1/projects": {
+      "get": {
+        "operationId": "list_projects_api_v1_projects_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ProjectSummary"
+                  },
+                  "title": "Response List Projects Api V1 Projects Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "summary": "List Projects"
+      },
+      "post": {
+        "operationId": "create_project_api_v1_projects_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectRecord"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "summary": "Create Project"
+      }
+    },
+    "/api/v1/projects/{project_id}": {
+      "delete": {
+        "operationId": "delete_project_api_v1_projects__project_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectDeleteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Delete Project Api V1 Projects  Project Id  Delete",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "summary": "Delete Project"
+      },
+      "get": {
+        "operationId": "get_project_api_v1_projects__project_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectRecord"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "summary": "Get Project"
+      },
+      "put": {
+        "operationId": "update_project_api_v1_projects__project_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectUpdateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectRecord"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "summary": "Update Project"
       }
     },
     "/api/v1/sql/generate": {

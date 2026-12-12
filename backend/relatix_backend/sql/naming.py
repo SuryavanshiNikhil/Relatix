@@ -1,3 +1,7 @@
+def normalize_identifier(value: str) -> str:
+    return (value.strip().strip("*").strip()) or "unnamed"
+
+
 def quote_identifier(value: str) -> str:
     return '"' + value.replace('"', '""') + '"'
 

@@ -88,7 +88,8 @@ def test_relationship_and_attribute_duplicate_names_and_invalid_names_are_report
         )
     )
     codes = {issue.code for issue in report.issues}
-    assert {"SCH003", "SCH004", "SCH006", "SCH007"} <= codes
+    assert {"SCH004", "SCH006", "SCH007"} <= codes
+    assert "SCH003" not in codes
     assert {issue.target.id for issue in report.issues if issue.code == "SCH004"} == {
         uid(11),
         uid(12),
@@ -121,6 +122,37 @@ def test_relationship_and_attribute_duplicate_names_and_invalid_names_are_report
         ("SCH007", "attribute", uid(41)),
         ("SCH007", "relationship", uid(42)),
     }
+
+
+def test_duplicate_relationship_names_are_allowed() -> None:
+    first = entity(1, "Student", [attribute(11, "id", key_status=KeyStatus.PRIMARY)])
+    second = entity(2, "Faculty", [attribute(21, "id", key_status=KeyStatus.PRIMARY)])
+    college = entity(3, "College", [attribute(31, "id", key_status=KeyStatus.PRIMARY)])
+    report = validate_schema(
+        document(
+            entities=[first, second, college],
+            relationships=[
+                Relationship(
+                    id=uid(40),
+                    name="Has",
+                    endpoints=[
+                        RelationshipEndpoint(entity_id=first.id, cardinality=Cardinality.MANY),
+                        RelationshipEndpoint(entity_id=college.id, cardinality=Cardinality.ONE),
+                    ],
+                ),
+                Relationship(
+                    id=uid(41),
+                    name="Has",
+                    endpoints=[
+                        RelationshipEndpoint(entity_id=second.id, cardinality=Cardinality.MANY),
+                        RelationshipEndpoint(entity_id=college.id, cardinality=Cardinality.ONE),
+                    ],
+                ),
+            ],
+        )
+    )
+    assert report.is_valid is True
+    assert "SCH003" not in {issue.code for issue in report.issues}
 
 
 def test_duplicate_ids_use_occurrence_location_and_survive_deduplication() -> None:
@@ -418,3 +450,157 @@ def test_sql_warnings_are_present_in_validation_reports() -> None:
         issue.code.startswith("SQL")
         for issue in validate_schema(schema, include_sql_warnings=False).issues
     )
+
+
+def test_foreign_key_reference_rules() -> None:
+    owner = entity(1, "Owner", [attribute(10, "id", key_status=KeyStatus.PRIMARY)])
+    detail = entity(
+        2,
+        "Detail",
+        [
+            attribute(20, "id", key_status=KeyStatus.PRIMARY),
+            Attribute(
+                id=uid(21),
+                name="owner_id",
+                key_status=KeyStatus.FOREIGN,
+                foreign_key_entity_id=uid(1),
+                foreign_key_attribute_id=uid(10),
+            ),
+        ],
+    )
+    report = validate_schema(document(entities=[owner, detail]))
+    assert report.is_valid
+
+    missing_ref = entity(
+        3,
+        "Broken",
+        [
+            attribute(30, "id", key_status=KeyStatus.PRIMARY),
+            Attribute(id=uid(31), name="owner_id", key_status=KeyStatus.FOREIGN),
+        ],
+    )
+    codes = {
+        issue.code
+        for issue in validate_schema(document(entities=[owner, missing_ref])).issues
+    }
+    assert "ATTR008" in codes
+
+    mismatch = entity(
+        4,
+        "Mismatch",
+        [
+            attribute(40, "id", key_status=KeyStatus.PRIMARY),
+            Attribute(
+                id=uid(41),
+                name="owner_id",
+                data_type="INTEGER",
+                key_status=KeyStatus.FOREIGN,
+                foreign_key_entity_id=uid(1),
+                foreign_key_attribute_id=uid(10),
+            ),
+        ],
+    )
+    report = validate_schema(document(entities=[owner, mismatch]))
+    attr009 = [issue for issue in report.issues if issue.code == "ATTR009"]
+    assert attr009
+    assert all(issue.severity.value == "warning" for issue in attr009)
+    assert report.is_valid
+
+
+def test_unique_key_status_is_valid_for_strong_entity() -> None:
+    schema = document(
+        entities=[
+            entity(
+                1,
+                "Customer",
+                [
+                    attribute(10, "id", key_status=KeyStatus.PRIMARY),
+                    attribute(11, "email", key_status=KeyStatus.UNIQUE),
+                ],
+            )
+        ]
+    )
+    assert validate_schema(schema).is_valid
+
+
+def test_data_type_config_validation_attr010() -> None:
+    bad_varchar = entity(
+        1,
+        "Thing",
+        [
+            attribute(10, "id", key_status=KeyStatus.PRIMARY),
+            Attribute(
+                id=uid(11),
+                name="code",
+                data_type="VARCHAR",
+                length=0,
+            ),
+        ],
+    )
+    report = validate_schema(document(entities=[bad_varchar]))
+    assert "ATTR010" in {issue.code for issue in report.issues}
+
+    bad_char = entity(
+        2,
+        "Thing2",
+        [
+            attribute(20, "id", key_status=KeyStatus.PRIMARY),
+            Attribute(id=uid(21), name="code", data_type="CHAR", length=None),
+        ],
+    )
+    assert "ATTR010" in {
+        issue.code for issue in validate_schema(document(entities=[bad_char])).issues
+    }
+
+    bad_decimal = entity(
+        3,
+        "Thing3",
+        [
+            attribute(30, "id", key_status=KeyStatus.PRIMARY),
+            Attribute(
+                id=uid(31),
+                name="price",
+                data_type="DECIMAL",
+                precision=10,
+                scale=11,
+            ),
+        ],
+    )
+    assert "ATTR010" in {
+        issue.code for issue in validate_schema(document(entities=[bad_decimal])).issues
+    }
+
+    # Extra config on non-configurable types is normalized away by the model.
+    normalized = Attribute(id=uid(41), name="n", data_type="INT", length=5, precision=2)
+    assert normalized.length is None
+    assert normalized.precision is None
+    assert normalized.scale is None
+
+    good = entity(
+        5,
+        "Thing5",
+        [
+            attribute(50, "id", key_status=KeyStatus.PRIMARY),
+            Attribute(id=uid(51), name="name", data_type="VARCHAR", length=100),
+            Attribute(id=uid(52), name="code", data_type="CHAR", length=3),
+            Attribute(id=uid(53), name="price", data_type="DECIMAL", precision=10, scale=2),
+            Attribute(id=uid(54), name="email", data_type="EMAIL"),
+        ],
+    )
+    assert validate_schema(document(entities=[good])).is_valid
+
+
+def test_legacy_data_types_remain_valid() -> None:
+    legacy = entity(
+        1,
+        "Legacy",
+        [
+            attribute(10, "id", key_status=KeyStatus.PRIMARY),
+            Attribute(id=uid(11), name="a", data_type="TEXT"),
+            Attribute(id=uid(12), name="b", data_type="INTEGER"),
+            Attribute(id=uid(13), name="c", data_type="REAL"),
+            Attribute(id=uid(14), name="d", data_type="BLOB"),
+            Attribute(id=uid(15), name="e", data_type="NUMERIC"),
+        ],
+    )
+    assert validate_schema(document(entities=[legacy])).is_valid

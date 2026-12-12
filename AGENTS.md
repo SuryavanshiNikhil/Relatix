@@ -49,7 +49,7 @@ The following are **hard restrictions**:
 - PDF export is mandatory. It is generated from the current diagram's vector print surface, not a screenshot, and never replaces editable SVG as the primary export.
 - Invalid unsaved data must never overwrite the last valid saved project. Any crash-recovery journal is non-authoritative, requires explicit user action, and recovered edits must pass normal validation before a project save.
 - Entity rectangles must have sharp corners. Do not use rounded rectangles for entities.
-- Default visual style is professional black and white.
+- Generated visual exports use a professional black-and-white style. The in-app diagram canvas may use the approved dark-surface white-notation display style from the reference-based UI redesign; this display styling is never exported.
 - Cardinality must be expressed as 1:1, 1:M, or M:M (per-endpoint 1/M labels plus a derived summary).
 - Participation must support optional and mandatory.
 - Preserve all existing working functionality unless the user explicitly approves a replacement.
@@ -144,7 +144,7 @@ Detailed design is in `ARCHITECTURE.md`.
 - Connectors: actual SVG `<line>`/`<polyline>`/`<path>` elements, not HTML overlays.
 - Mandatory participation: double connector line. Optional participation: single line.
 - Cardinality labels: `1` or `M` near each endpoint, plus a derived 1:1 / 1:M / M:M summary where shown.
-- Default style tokens: black strokes/text on white background, no decorative color, no gradients, no shadows, no rounded entity corners.
+- Export style tokens: black strokes/text on a white background, no decorative color, no gradients, no shadows, no rounded entity corners. The approved dark in-app canvas uses white outlines/text on a transparent fill; selection purple is excluded from exports.
 - Exported SVG must be standalone, self-contained, and editable in standard SVG tools.
 - Connectors are schema-driven and recompute automatically after entity, relationship, endpoint, or layout changes. Do not allow free-floating connectors that are disconnected from canonical endpoints.
 - The editor must provide cursor-centered zoom, pan, and fit-to-screen. Relationship lines and labels must remain readable after edits.

@@ -14,6 +14,9 @@ const nodeGlobals = {
   console: 'readonly',
   __dirname: 'readonly',
   Buffer: 'readonly',
+  URL: 'readonly',
+  fetch: 'readonly',
+  AbortSignal: 'readonly',
   setTimeout: 'readonly',
   clearTimeout: 'readonly',
 }
@@ -29,6 +32,8 @@ export default tseslint.config(
       'backend/build/**',
       'backend/dev-data/**',
       'src/shared/api/generated.ts',
+      'playwright-report/**',
+      'e2e-artifacts/**',
     ],
   },
   ...tseslint.configs.recommended,
@@ -48,8 +53,12 @@ export default tseslint.config(
     files: [
       'src/main/**/*.ts',
       'src/preload/**/*.ts',
+      'scripts/*.mjs',
+      'tests/node/*.test.mjs',
       'electron.vite.config.ts',
-      'vitest.config.ts',
+      'vitest.config.mts',
+      'playwright.config.ts',
+      'tests/e2e/**/*.ts',
     ],
     languageOptions: {
       globals: nodeGlobals,

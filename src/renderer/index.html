@@ -8,6 +8,28 @@
     />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Relatix</title>
+    <script>
+      // Apply the persisted theme before the first paint so the splash and shell
+      // never flash the wrong palette. Mirrors preferencesStore's validation.
+      ;(function () {
+        var theme = 'dark'
+        var accent = 'purple'
+        try {
+          var raw = localStorage.getItem('relatix.preferences.v1')
+          var stored = raw ? JSON.parse(raw) : null
+          if (stored && stored.theme === 'light') {
+            theme = 'light'
+          }
+          if (stored && ['purple', 'blue', 'green', 'cyan'].indexOf(stored.accent) !== -1) {
+            accent = stored.accent
+          }
+        } catch (error) {
+          // Fall back to the dark defaults when stored preferences are unreadable.
+        }
+        document.documentElement.dataset.theme = theme
+        document.documentElement.dataset.accent = accent
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>

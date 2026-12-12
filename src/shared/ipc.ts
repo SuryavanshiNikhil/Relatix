@@ -1,0 +1,15 @@
+export const IPC_CHANNELS = {
+  apiRequest: 'api:request',
+  recoveryWrite: 'recovery:write',
+  recoveryList: 'recovery:list',
+  recoveryRead: 'recovery:read',
+  recoveryInspect: 'recovery:inspect',
+  recoveryDiscard: 'recovery:discard',
+  documentStateChanged: 'app:document-state-changed',
+  flushSave: 'app:flush-save',
+  flushSaveResult: 'app:flush-save-result',
+  discardDocument: 'app:discard-document',
+  discardDocumentResult: 'app:discard-document-result',
+  fileSave: 'file:save',
+  fileExportPdf: 'file:export-pdf',
+} as const

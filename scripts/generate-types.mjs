@@ -44,7 +44,9 @@ export async function generateTypes({
   await mkdir(path.dirname(generatedPath), { recursive: true })
 
   exportOpenApi(openapiPath)
-  const ast = await openapiTS(pathToFileURL(openapiPath))
+  const ast = await openapiTS(pathToFileURL(openapiPath), {
+    defaultNonNullable: false,
+  })
   await writeFile(generatedPath, astToString(ast), 'utf-8')
 }
 

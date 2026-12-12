@@ -26,6 +26,9 @@ def test_factory_defaults_match_contract() -> None:
     attribute = create_attribute("name")
     document = create_schema_document("Example")
 
-    assert attribute.data_type.value == "TEXT"
+    assert attribute.data_type.value == "VARCHAR"
+    assert attribute.length == 255
+    assert attribute.precision is None
+    assert attribute.scale is None
     assert document.description == ""
     assert isinstance(document, SchemaDocument)

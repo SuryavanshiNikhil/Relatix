@@ -3,6 +3,8 @@ out/
 release/
 coverage/
 test-results/
+playwright-report/
+e2e-artifacts/
 *.log
 *.db
 *.db-shm

@@ -17,14 +17,35 @@ class KeyStatus(StrEnum):
     NONE = "none"
     PRIMARY = "primary"
     PARTIAL = "partial"
+    FOREIGN = "foreign"
+    UNIQUE = "unique"
 
 
-class SQLiteAffinity(StrEnum):
+class DataType(StrEnum):
+    VARCHAR = "VARCHAR"
+    CHAR = "CHAR"
+    INT = "INT"
+    BIGINT = "BIGINT"
+    SMALLINT = "SMALLINT"
+    DECIMAL = "DECIMAL"
+    FLOAT = "FLOAT"
+    DOUBLE = "DOUBLE"
+    DATE = "DATE"
+    TIME = "TIME"
+    DATETIME = "DATETIME"
+    TIMESTAMP = "TIMESTAMP"
+    BOOLEAN = "BOOLEAN"
+    EMAIL = "EMAIL"
     TEXT = "TEXT"
+    # Legacy compatibility for schemas created before D-18.
     INTEGER = "INTEGER"
     REAL = "REAL"
     BLOB = "BLOB"
     NUMERIC = "NUMERIC"
+
+
+# Backward-compatible alias; generated OpenAPI name will follow DataType.
+SQLiteAffinity = DataType
 
 
 class Cardinality(StrEnum):
