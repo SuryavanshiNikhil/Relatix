@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { App } from '../src/App'
 
 describe('landing page', () => {
@@ -67,20 +67,52 @@ describe('landing page', () => {
     }
   })
 
-  it('does not present a fabricated download or external release link', () => {
+  it('shows an honest unavailable state when the release lookup fails', async () => {
     render(<App />)
 
-    const links = screen.getAllByRole('link')
-    expect(links.some((link) => link.hasAttribute('download'))).toBe(false)
-    expect(
-      links.some((link) => /^https?:/i.test(link.getAttribute('href') ?? '')),
-    ).toBe(false)
-    expect(screen.getAllByText(/not yet published/i).length).toBeGreaterThan(0)
-    expect(screen.getByText('No release link is configured.')).toBeInTheDocument()
-    expect(
-      screen.getByText('What must happen before downloads are enabled:'),
-    ).toBeInTheDocument()
+    expect((await screen.findAllByText('Release unavailable')).length).toBeGreaterThan(0)
     expect(screen.queryByRole('link', { name: /download for windows/i })).toBeNull()
+
+    const releasesLink = screen.getByRole('link', { name: /view releases on github/i })
+    expect(releasesLink.getAttribute('href')).toBe(
+      'https://github.com/SuryavanshiNikhil/Relatix/releases',
+    )
+    expect(releasesLink.getAttribute('rel')).toContain('noopener')
+    expect(releasesLink.getAttribute('target')).toBe('_blank')
+  })
+
+  it('resolves the published release and links the real installer', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          tag_name: 'v0.1.0',
+          html_url: 'https://github.com/SuryavanshiNikhil/Relatix/releases/tag/v0.1.0',
+          published_at: '2026-12-12T14:37:16Z',
+          assets: [
+            {
+              name: 'Relatix.Setup.0.1.0.exe',
+              size: 143_968_680,
+              browser_download_url:
+                'https://github.com/SuryavanshiNikhil/Relatix/releases/download/v0.1.0/Relatix.Setup.0.1.0.exe',
+              digest:
+                'sha256:70fadb2a17342034787708296e466396e56336ce2c6f8ddc176baf6efd464696',
+            },
+          ],
+        }),
+      }),
+    )
+
+    render(<App />)
+
+    const download = await screen.findByRole('link', { name: /download for windows/i })
+    expect(download.getAttribute('href')).toBe(
+      'https://github.com/SuryavanshiNikhil/Relatix/releases/download/v0.1.0/Relatix.Setup.0.1.0.exe',
+    )
+    expect((await screen.findAllByText(/v0\.1\.0 is available/)).length).toBeGreaterThan(0)
+    expect(screen.getByText(/137\.3 MB/)).toBeInTheDocument()
+    expect(screen.getByText(/Published 12 Dec 2026/)).toBeInTheDocument()
   })
 
   it('marks the hero diagram as illustrative rather than a screenshot', () => {

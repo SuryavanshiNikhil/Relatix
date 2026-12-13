@@ -40,7 +40,7 @@ export function Availability(): JSX.Element {
     >
       <Reveal>
         <div className="availability">
-          <div className="availability__status">
+          <div className="availability__status" data-release-state={release.status}>
             {release.status === 'ready' ? (
               <>
                 <p className="availability__state">

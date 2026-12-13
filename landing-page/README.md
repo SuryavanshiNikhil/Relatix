@@ -33,37 +33,35 @@ The development server runs on port `5174`.
 
 ## Release & download configuration
 
-Status (verified 2026-12-12): this repository has **no Git remote**, so there is
-currently **no public GitHub repository or release** to link to. The installer
-(`release/Relatix Setup 0.1.0.exe`, 143,968,680 bytes) exists only locally. The
-availability section therefore renders the honest “Not yet published” state and
-**no download link**.
+Status (verified 2026-12-13): the repository is public at
+`SuryavanshiNikhil/Relatix` with a published v0.1.0 GitHub Release carrying the
+Windows installer asset.
 
-Downloads become available only when **all** of the following are true:
-
-1. The repository is published on GitHub as a public repository.
-2. A GitHub Release is published (not a draft) with the Windows installer
-   (`.exe`) attached as a release asset — the uploaded asset must be the exact
-   `Relatix Setup 0.1.0.exe` built from this source tree.
-3. Both build variables are set for the site build (locally in `.env.local`, and
-   in the Cloudflare Pages project settings for deployment):
-
-   ```text
-   VITE_GITHUB_OWNER=
-   VITE_GITHUB_REPO=
-   ```
-
-4. The site is rebuilt and redeployed.
-
-When both variables are non-empty, the page fetches the latest published
-release from the public GitHub API
+The page resolves the latest published release from the public GitHub API
 (`https://api.github.com/repos/{owner}/{repo}/releases/latest`, no token) and
 shows the real version, published date, and installer size. The Download button
 points directly at the release asset, a Release notes link points at the
 release page, and a SHA-256 checksum is shown **only** when the API reports a
 `sha256:` digest for the asset. Loading, missing-release, request-failure, and
 no-installer states all degrade to an honest unavailable message — never a
-fabricated download.
+fabricated download. The current resolver state is exposed for debugging as
+`data-release-state` on the availability status block.
+
+Repository coordinates default to the public `SuryavanshiNikhil/Relatix`
+values in `src/config/release.ts`. The build variables below are therefore
+**optional overrides** (e.g. for forks or previews); when set at build time
+(locally in `.env.local`, and in the Cloudflare Pages project settings for
+deployment) they take precedence:
+
+```text
+VITE_GITHUB_OWNER=
+VITE_GITHUB_REPO=
+```
+
+Note: Vite inlines `VITE_*` variables at **build** time. A deployment built
+without them previously rendered the unconfigured “Not yet published” state;
+the embedded defaults make that failure mode impossible for this repository
+while still allowing overrides.
 
 ## Content rules
 

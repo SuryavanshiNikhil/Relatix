@@ -3,6 +3,7 @@ import {
   formatFileSize,
   formatReleaseDate,
   parseLatestRelease,
+  releaseConfig,
 } from '../src/config/release'
 
 const SHA256 = 'a'.repeat(64)
@@ -24,6 +25,18 @@ function releasePayload(overrides: Record<string, unknown> = {}) {
     ...overrides,
   }
 }
+
+describe('releaseConfig', () => {
+  it('defaults to the public Relatix repository coordinates', () => {
+    expect(releaseConfig.configured).toBe(true)
+    expect(releaseConfig.latestReleaseApiUrl).toBe(
+      'https://api.github.com/repos/SuryavanshiNikhil/Relatix/releases/latest',
+    )
+    expect(releaseConfig.releasesUrl).toBe(
+      'https://github.com/SuryavanshiNikhil/Relatix/releases',
+    )
+  })
+})
 
 describe('parseLatestRelease', () => {
   it('extracts version, date, size, download URL, and SHA-256 digest', () => {

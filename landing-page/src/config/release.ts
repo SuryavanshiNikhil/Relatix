@@ -1,5 +1,12 @@
-const owner = (import.meta.env.VITE_GITHUB_OWNER ?? '').trim()
-const repo = (import.meta.env.VITE_GITHUB_REPO ?? '').trim()
+// Public GitHub coordinates of this repository (not secrets). Build-time
+// VITE_GITHUB_* variables override these defaults when present; the defaults
+// keep release resolution working even when a deployment pipeline does not
+// inject the variables (the previous production failure mode).
+const DEFAULT_OWNER = 'SuryavanshiNikhil'
+const DEFAULT_REPO = 'Relatix'
+
+const owner = (import.meta.env.VITE_GITHUB_OWNER ?? '').trim() || DEFAULT_OWNER
+const repo = (import.meta.env.VITE_GITHUB_REPO ?? '').trim() || DEFAULT_REPO
 
 const configured = owner.length > 0 && repo.length > 0
 
