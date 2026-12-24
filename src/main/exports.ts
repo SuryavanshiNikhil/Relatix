@@ -7,12 +7,14 @@ import type {
   ExportFileFilter,
   ExportOrientation,
   ExportPageSize,
+  FileOpenResult,
   FileSaveResult,
   SaveExportInput,
 } from '../preload/types'
 import type { IpcMainLike } from './lifecycle'
 
 const MAX_EXPORT_BYTES = 40 * 1024 * 1024
+const MAX_IMPORT_BYTES = 10 * 1024 * 1024
 const FORBIDDEN_NAME_PATTERN = /[<>:"/\\|?*\u0000-\u001F]/
 const FORBIDDEN_SVG_PATTERN = /<script|javascript:|on[a-z]+\s*=|foreignObject|<image/i
 
@@ -41,9 +43,18 @@ export interface PrintWindowLike {
   isDestroyed(): boolean
 }
 
+export interface OpenDialogLike {
+  showOpenDialog(options: {
+    title: string
+    filters: ExportFileFilter[]
+    properties: Array<'openFile'>
+  }): Promise<{ canceled: boolean; filePaths: string[] }>
+}
+
 export interface ExportManagerDependencies {
   ipcMain: IpcMainLike
   dialog: SaveDialogLike
+  openDialog?: OpenDialogLike
   createPrintWindow: () => PrintWindowLike
   pdfTimeoutMs?: number
 }
@@ -60,7 +71,7 @@ function failure(status: number, code: string, message: string): ApiResponse<nev
   return { ok: false, status, error: { code, message } }
 }
 
-function success(data: FileSaveResult): ApiResponse<FileSaveResult> {
+function success<T>(data: T): ApiResponse<T> {
   return { ok: true, status: 200, data }
 }
 
@@ -189,8 +200,16 @@ function e2eExportDirectory(): string | null {
   return configured ? path.resolve(configured) : null
 }
 
+function e2eImportTarget(): string | null {
+  if (process.env.RELATIX_E2E !== '1') {
+    return null
+  }
+  const directory = e2eExportDirectory()
+  return directory ? path.join(directory, 'import-target.json') : null
+}
+
 export function createExportManager(dependencies: ExportManagerDependencies): ExportManager {
-  const { dialog, ipcMain } = dependencies
+  const { dialog, ipcMain, openDialog } = dependencies
   let registered = false
 
   const writeWithDialog = async (
@@ -268,6 +287,53 @@ export function createExportManager(dependencies: ExportManagerDependencies): Ex
     }
   }
 
+  const openJson = async (): Promise<ApiResponse<FileOpenResult>> => {
+    const e2eTarget = e2eImportTarget()
+    let selectedPath: string | undefined
+    if (e2eTarget) {
+      try {
+        const text = await fs.readFile(e2eTarget, 'utf8')
+        return success({ canceled: false, filePath: e2eTarget, text })
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+          return success({ canceled: true })
+        }
+        return failure(500, 'IMPORT_READ_FAILED', errorFromUnknown(error))
+      }
+    }
+    if (!openDialog) {
+      return failure(501, 'IMPORT_DIALOG_UNAVAILABLE', 'Native file import is unavailable.')
+    }
+    try {
+      const result = await openDialog.showOpenDialog({
+        title: 'Import Relatix project',
+        filters: [{ name: 'Relatix project export', extensions: ['json'] }],
+        properties: ['openFile'],
+      })
+      if (result.canceled) {
+        return success({ canceled: true })
+      }
+      selectedPath = result.filePaths[0]
+    } catch (error) {
+      return failure(500, 'IMPORT_DIALOG_FAILED', errorFromUnknown(error))
+    }
+    if (!selectedPath || path.extname(selectedPath).toLowerCase() !== '.json') {
+      return failure(400, 'IMPORT_INVALID_FILE', 'Select a Relatix JSON project export (.json).')
+    }
+    try {
+      const bytes = await fs.readFile(selectedPath)
+      if (bytes.byteLength === 0) {
+        return success({ canceled: false, filePath: selectedPath, text: '' })
+      }
+      if (bytes.byteLength > MAX_IMPORT_BYTES) {
+        return failure(400, 'IMPORT_FILE_TOO_LARGE', 'The selected file is too large to import.')
+      }
+      return success({ canceled: false, filePath: selectedPath, text: bytes.toString('utf8') })
+    } catch (error) {
+      return failure(500, 'IMPORT_READ_FAILED', errorFromUnknown(error))
+    }
+  }
+
   const registerIpc = (): void => {
     if (registered) {
       return
@@ -276,6 +342,7 @@ export function createExportManager(dependencies: ExportManagerDependencies): Ex
       save(input as SaveExportInput),
     )
     ipcMain.handle(IPC_CHANNELS.fileExportPdf, (_event, input: unknown) => exportPdf(input))
+    ipcMain.handle(IPC_CHANNELS.fileOpenJson, () => openJson())
     registered = true
   }
 

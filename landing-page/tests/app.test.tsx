@@ -87,15 +87,15 @@ describe('landing page', () => {
       vi.fn().mockResolvedValue({
         ok: true,
         json: async () => ({
-          tag_name: 'v0.1.0',
-          html_url: 'https://github.com/SuryavanshiNikhil/Relatix/releases/tag/v0.1.0',
+          tag_name: 'v0.1.1',
+          html_url: 'https://github.com/SuryavanshiNikhil/Relatix/releases/tag/v0.1.1',
           published_at: '2026-12-12T14:37:16Z',
           assets: [
             {
-              name: 'Relatix.Setup.0.1.0.exe',
+              name: 'Relatix.Setup.0.1.1.exe',
               size: 143_968_680,
               browser_download_url:
-                'https://github.com/SuryavanshiNikhil/Relatix/releases/download/v0.1.0/Relatix.Setup.0.1.0.exe',
+                'https://github.com/SuryavanshiNikhil/Relatix/releases/download/v0.1.1/Relatix.Setup.0.1.1.exe',
               digest:
                 'sha256:70fadb2a17342034787708296e466396e56336ce2c6f8ddc176baf6efd464696',
             },
@@ -108,7 +108,7 @@ describe('landing page', () => {
 
     const download = await screen.findByRole('link', { name: /download for windows/i })
     expect(download.getAttribute('href')).toBe(
-      'https://github.com/SuryavanshiNikhil/Relatix/releases/download/v0.1.0/Relatix.Setup.0.1.0.exe',
+      'https://github.com/SuryavanshiNikhil/Relatix/releases/download/v0.1.1/Relatix.Setup.0.1.1.exe',
     )
     expect((await screen.findAllByText(/v0\.1\.0 is available/)).length).toBeGreaterThan(0)
     expect(screen.getByText(/137\.3 MB/)).toBeInTheDocument()

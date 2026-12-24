@@ -42,6 +42,12 @@ class ProjectStore {
     }
   }
 
+  clearError(): void {
+    if (this.state.status.kind === 'error') {
+      this.setState({ ...this.state, status: { kind: 'ready' } })
+    }
+  }
+
   async list(): Promise<void> {
     this.setState({ ...this.state, status: { kind: 'loading' } })
     const response = await this.service.list()
@@ -84,6 +90,20 @@ class ProjectStore {
     }
     this.setState({ ...this.state, status: { kind: 'error', error: response.error } })
     return null
+  }
+
+  async createUnadopted(input: ProjectCreateInput): Promise<ApiResponse<ProjectRecord>> {
+    const response = await this.service.create(input)
+    if (response.ok) {
+      this.setState({
+        status: { kind: 'ready' },
+        projects: [...this.state.projects, response.data],
+        openProject: this.state.openProject,
+      })
+    } else {
+      this.setState({ ...this.state, status: { kind: 'error', error: response.error } })
+    }
+    return response
   }
 
   async save(projectId: string, input: ProjectUpdateInput): Promise<ProjectRecord | null> {

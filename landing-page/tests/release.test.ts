@@ -10,15 +10,15 @@ const SHA256 = 'a'.repeat(64)
 
 function releasePayload(overrides: Record<string, unknown> = {}) {
   return {
-    tag_name: 'v0.1.0',
-    html_url: 'https://github.com/example/relatix/releases/tag/v0.1.0',
+    tag_name: 'v0.1.1',
+    html_url: 'https://github.com/example/relatix/releases/tag/v0.1.1',
     published_at: '2026-12-12T10:00:00Z',
     assets: [
       {
-        name: 'Relatix Setup 0.1.0.exe',
+        name: 'Relatix Setup 0.1.1.exe',
         size: 143_968_680,
         browser_download_url:
-          'https://github.com/example/relatix/releases/download/v0.1.0/Relatix%20Setup%200.1.0.exe',
+          'https://github.com/example/relatix/releases/download/v0.1.1/Relatix%20Setup%200.1.1.exe',
         digest: `sha256:${SHA256.toUpperCase()}`,
       },
     ],
@@ -43,13 +43,13 @@ describe('parseLatestRelease', () => {
     const release = parseLatestRelease(releasePayload())
 
     expect(release).toEqual({
-      version: 'v0.1.0',
+      version: 'v0.1.1',
       publishedAt: '2026-12-12T10:00:00Z',
-      notesUrl: 'https://github.com/example/relatix/releases/tag/v0.1.0',
-      fileName: 'Relatix Setup 0.1.0.exe',
+      notesUrl: 'https://github.com/example/relatix/releases/tag/v0.1.1',
+      fileName: 'Relatix Setup 0.1.1.exe',
       sizeBytes: 143_968_680,
       downloadUrl:
-        'https://github.com/example/relatix/releases/download/v0.1.0/Relatix%20Setup%200.1.0.exe',
+        'https://github.com/example/relatix/releases/download/v0.1.1/Relatix%20Setup%200.1.1.exe',
       sha256: SHA256,
     })
   })
@@ -64,7 +64,7 @@ describe('parseLatestRelease', () => {
             browser_download_url: 'https://example.com/portable.exe',
           },
           {
-            name: 'Relatix Setup 0.1.0.exe',
+            name: 'Relatix Setup 0.1.1.exe',
             size: 200,
             browser_download_url: 'https://example.com/setup.exe',
           },
@@ -72,7 +72,7 @@ describe('parseLatestRelease', () => {
       }),
     )
 
-    expect(release?.fileName).toBe('Relatix Setup 0.1.0.exe')
+    expect(release?.fileName).toBe('Relatix Setup 0.1.1.exe')
     expect(release?.sha256).toBeNull()
   })
 
@@ -107,7 +107,7 @@ describe('parseLatestRelease', () => {
       releasePayload({
         assets: [
           {
-            name: 'Relatix Setup 0.1.0.exe',
+            name: 'Relatix Setup 0.1.1.exe',
             size: 10,
             browser_download_url: 'https://example.com/setup.exe',
             digest: 'md5:abc',

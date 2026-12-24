@@ -7,6 +7,7 @@ import type {
   AppLifecycleApi,
   ExportPdfInput,
   FileApi,
+  FileOpenResult,
   FileSaveResult,
   LifecycleResult,
   RecoveryApi,
@@ -82,6 +83,8 @@ const file: FileApi = {
     ipcRenderer.invoke(IPC_CHANNELS.fileSave, input) as Promise<ApiResponse<FileSaveResult>>,
   exportPdf: (input: ExportPdfInput) =>
     ipcRenderer.invoke(IPC_CHANNELS.fileExportPdf, input) as Promise<ApiResponse<FileSaveResult>>,
+  openJson: () =>
+    ipcRenderer.invoke(IPC_CHANNELS.fileOpenJson) as Promise<ApiResponse<FileOpenResult>>,
 }
 
 const relatixApi: RelatixApi = {

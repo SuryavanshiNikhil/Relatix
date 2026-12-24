@@ -6,6 +6,7 @@ import type { SaveExportInput } from '../../src/preload/types'
 import { IPC_CHANNELS } from '../../src/shared/ipc'
 import {
   createExportManager,
+  type OpenDialogLike,
   type PrintWindowLike,
   type PrintToPdfOptions,
 } from '../../src/main/exports'
@@ -24,7 +25,12 @@ afterEach(async () => {
 })
 
 function harness(
-  options: { canceled?: boolean; printWindow?: PrintWindowLike; pdfTimeoutMs?: number } = {},
+  options: {
+    canceled?: boolean
+    printWindow?: PrintWindowLike
+    pdfTimeoutMs?: number
+    openDialog?: OpenDialogLike
+  } = {},
 ) {
   const handlers = new Map<string, Handler>()
   const ipcMain = {
@@ -47,6 +53,7 @@ function harness(
   const manager = createExportManager({
     ipcMain,
     dialog,
+    openDialog: options.openDialog,
     createPrintWindow,
     pdfTimeoutMs: options.pdfTimeoutMs ?? 1000,
   })
@@ -55,7 +62,7 @@ function harness(
   return {
     dialog,
     createPrintWindow,
-    invoke: async (channel: string, input: unknown) =>
+    invoke: async (channel: string, input?: unknown) =>
       (await handlers.get(channel)?.({}, input)) as {
         ok: boolean
         data?: unknown
@@ -179,5 +186,127 @@ describe('main-process exports', () => {
     expect(response).toMatchObject({ ok: false, error: { code: 'EXPORT_INVALID_REQUEST' } })
     expect(app.createPrintWindow).not.toHaveBeenCalled()
     expect(app.dialog.showSaveDialog).not.toHaveBeenCalled()
+  })
+
+  it('reads a selected Relatix JSON file through the native open dialog', async () => {
+    const target = path.join(tempDirectory, 'project.json')
+    const text = '{"exportKind":"relatix-project","exportVersion":1}'
+    await fs.writeFile(target, text, 'utf8')
+    const openDialog = {
+      showOpenDialog: vi.fn().mockResolvedValue({ canceled: false, filePaths: [target] }),
+    }
+    const app = harness({ openDialog })
+
+    const response = await app.invoke(IPC_CHANNELS.fileOpenJson)
+
+    expect(response).toMatchObject({
+      ok: true,
+      data: { canceled: false, filePath: target, text },
+    })
+    expect(openDialog.showOpenDialog).toHaveBeenCalledWith({
+      title: 'Import Relatix project',
+      filters: [{ name: 'Relatix project export', extensions: ['json'] }],
+      properties: ['openFile'],
+    })
+  })
+
+  it('returns canceled without reading when the native open dialog is canceled', async () => {
+    const openDialog = {
+      showOpenDialog: vi.fn().mockResolvedValue({ canceled: true, filePaths: [] }),
+    }
+    const app = harness({ openDialog })
+
+    const response = await app.invoke(IPC_CHANNELS.fileOpenJson)
+
+    expect(response).toMatchObject({ ok: true, data: { canceled: true } })
+    expect(openDialog.showOpenDialog).toHaveBeenCalledTimes(1)
+  })
+
+  it('rejects non-JSON selections and oversized files', async () => {
+    const wrong = path.join(tempDirectory, 'diagram.svg')
+    await fs.writeFile(wrong, '<svg></svg>', 'utf8')
+    const openDialog = {
+      showOpenDialog: vi.fn().mockResolvedValue({ canceled: false, filePaths: [wrong] }),
+    }
+    const app = harness({ openDialog })
+
+    expect(await app.invoke(IPC_CHANNELS.fileOpenJson)).toMatchObject({
+      ok: false,
+      error: { code: 'IMPORT_INVALID_FILE' },
+    })
+
+    const large = path.join(tempDirectory, 'huge.json')
+    await fs.writeFile(large, Buffer.alloc(10 * 1024 * 1024 + 1, 32))
+    openDialog.showOpenDialog.mockResolvedValue({ canceled: false, filePaths: [large] })
+
+    expect(await app.invoke(IPC_CHANNELS.fileOpenJson)).toMatchObject({
+      ok: false,
+      error: { code: 'IMPORT_FILE_TOO_LARGE' },
+    })
+  })
+
+  it('reports unreadable files and preserves empty file contents for validation', async () => {
+    const empty = path.join(tempDirectory, 'empty.json')
+    await fs.writeFile(empty, '', 'utf8')
+    const openDialog = {
+      showOpenDialog: vi.fn().mockResolvedValue({ canceled: false, filePaths: [empty] }),
+    }
+    const app = harness({ openDialog })
+
+    expect(await app.invoke(IPC_CHANNELS.fileOpenJson)).toMatchObject({
+      ok: true,
+      data: { canceled: false, filePath: empty, text: '' },
+    })
+
+    openDialog.showOpenDialog.mockResolvedValue({
+      canceled: false,
+      filePaths: [path.join(tempDirectory, 'missing.json')],
+    })
+    expect(await app.invoke(IPC_CHANNELS.fileOpenJson)).toMatchObject({
+      ok: false,
+      error: { code: 'IMPORT_READ_FAILED' },
+    })
+  })
+
+  it('uses the E2E import target hook when E2E mode is enabled', async () => {
+    const previousE2e = process.env.RELATIX_E2E
+    const previousDir = process.env.RELATIX_E2E_EXPORT_DIR
+    process.env.RELATIX_E2E = '1'
+    process.env.RELATIX_E2E_EXPORT_DIR = tempDirectory
+    try {
+      const openDialog = {
+        showOpenDialog: vi.fn().mockResolvedValue({ canceled: true, filePaths: [] }),
+      }
+      const app = harness({ openDialog })
+
+      expect(await app.invoke(IPC_CHANNELS.fileOpenJson)).toMatchObject({
+        ok: true,
+        data: { canceled: true },
+      })
+      expect(openDialog.showOpenDialog).not.toHaveBeenCalled()
+
+      const target = path.join(tempDirectory, 'import-target.json')
+      await fs.writeFile(target, '{"exportKind":"relatix-project"}', 'utf8')
+      expect(await app.invoke(IPC_CHANNELS.fileOpenJson)).toMatchObject({
+        ok: true,
+        data: {
+          canceled: false,
+          filePath: target,
+          text: '{"exportKind":"relatix-project"}',
+        },
+      })
+      expect(openDialog.showOpenDialog).not.toHaveBeenCalled()
+    } finally {
+      if (previousE2e === undefined) {
+        delete process.env.RELATIX_E2E
+      } else {
+        process.env.RELATIX_E2E = previousE2e
+      }
+      if (previousDir === undefined) {
+        delete process.env.RELATIX_E2E_EXPORT_DIR
+      } else {
+        process.env.RELATIX_E2E_EXPORT_DIR = previousDir
+      }
+    }
   })
 })

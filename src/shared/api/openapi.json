@@ -388,12 +388,12 @@
             "type": "string"
           },
           "appVersion": {
-            "default": "0.1.0",
+            "default": "0.1.1",
             "title": "Appversion",
             "type": "string"
           },
           "backendVersion": {
-            "default": "0.1.0",
+            "default": "0.1.1",
             "title": "Backendversion",
             "type": "string"
           },
@@ -1235,7 +1235,7 @@
   },
   "info": {
     "title": "Relatix Backend",
-    "version": "0.1.0"
+    "version": "0.1.1"
   },
   "openapi": "3.1.0",
   "paths": {

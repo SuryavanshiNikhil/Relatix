@@ -247,12 +247,12 @@ export interface components {
             appName?: string;
             /**
              * Appversion
-             * @default 0.1.0
+             * @default 0.1.1
              */
             appVersion?: string;
             /**
              * Backendversion
-             * @default 0.1.0
+             * @default 0.1.1
              */
             backendVersion?: string;
             /**

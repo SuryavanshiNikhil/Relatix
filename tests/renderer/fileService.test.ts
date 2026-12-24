@@ -23,7 +23,10 @@ describe('FileService', () => {
       status: 200,
       data: { canceled: false, filePath: 'C:\\exports\\diagram.pdf' },
     })
-    window.relatix = { api: { request: vi.fn() }, file: { save: vi.fn(), exportPdf } }
+    window.relatix = {
+      api: { request: vi.fn() },
+      file: { save: vi.fn(), exportPdf, openJson: vi.fn() },
+    }
 
     const response = await new FileService().exportPdf(
       'diagram.pdf',

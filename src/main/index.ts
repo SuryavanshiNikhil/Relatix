@@ -15,6 +15,7 @@ const lifecycle = createLifecycleManager({ app, dialog, ipcMain })
 const exportManager = createExportManager({
   ipcMain,
   dialog,
+  openDialog: dialog,
   createPrintWindow: () => {
     const window = new BrowserWindow({
       show: false,

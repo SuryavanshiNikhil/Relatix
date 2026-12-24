@@ -9,8 +9,8 @@ import type { ApiResponse, ProjectSummary, RecoverySummary } from '../../src/pre
 const healthPayload = {
   status: 'ok',
   appName: 'Relatix',
-  appVersion: '0.1.0',
-  backendVersion: '0.1.0',
+  appVersion: '0.1.1',
+  backendVersion: '0.1.1',
   schemaVersion: 1,
   layoutVersion: 1,
   pythonVersion: '3.13.17',
@@ -104,7 +104,7 @@ describe('App', () => {
 
     expect(await screen.findByText('Connected')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Relatix' })).toBeInTheDocument()
-    expect(screen.getByText('v0.1.0')).toBeInTheDocument()
+    expect(screen.getByText('v0.1.1')).toBeInTheDocument()
     expect(screen.getByText('3.13.17')).toBeInTheDocument()
     expect(request).toHaveBeenCalledWith({ method: 'GET', path: '/api/v1/health' })
   })

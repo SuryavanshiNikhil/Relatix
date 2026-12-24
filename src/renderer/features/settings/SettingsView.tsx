@@ -251,7 +251,7 @@ export function SettingsView(): JSX.Element {
           <div className="settings-page__about">
             <LogoMark size={34} variant="primary" />
             <div className="settings-page__about-copy">
-              <strong>Relatix 0.1.0</strong>
+              <strong>Relatix 0.1.1</strong>
               <span>
                 Deterministic Chen ER diagrams, validation, SQLite schema output, and editable
                 exports.

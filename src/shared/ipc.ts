@@ -12,4 +12,5 @@ export const IPC_CHANNELS = {
   discardDocumentResult: 'app:discard-document-result',
   fileSave: 'file:save',
   fileExportPdf: 'file:export-pdf',
+  fileOpenJson: 'file:open-json',
 } as const

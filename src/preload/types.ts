@@ -126,9 +126,16 @@ export interface FileSaveResult {
   filePath?: string
 }
 
+export interface FileOpenResult {
+  canceled: boolean
+  filePath?: string
+  text?: string
+}
+
 export interface FileApi {
   save(input: SaveExportInput): Promise<ApiResponse<FileSaveResult>>
   exportPdf(input: ExportPdfInput): Promise<ApiResponse<FileSaveResult>>
+  openJson(): Promise<ApiResponse<FileOpenResult>>
 }
 
 export interface RelatixApi {

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
-import { readFile } from 'node:fs/promises'
+import { readFile, rm, writeFile } from 'node:fs/promises'
+import path from 'node:path'
 
 import {
   assertCleanDiagnostics,
@@ -574,4 +575,127 @@ test('crash recovery preserves the last valid project and blocks invalid saves',
     return { ...recoveredFacts, screenshot }
   })
   await assertCleanDiagnostics('crash-recovery')
+})
+
+interface FullExportDocument {
+  exportKind: string
+  exportVersion: number
+  project: { id: string; name: string; description: string; revision: number } | null
+  schema: {
+    documentId: string
+    entities: Array<{ id: string; name: string }>
+    relationships: unknown[]
+  }
+  layout: {
+    schemaDocumentId: string
+    viewport: { zoom: number; panX: number; panY: number }
+    entities: Array<{
+      elementId: string
+      bounds?: { x: number; y: number; width: number; height: number }
+    }>
+    connectors: unknown[]
+    groups?: unknown[]
+    lockedElementIds?: unknown[]
+  }
+}
+
+async function dismissRecoveryPrompt(page: Page): Promise<void> {
+  const prompt = page.getByRole('dialog', { name: 'Crash recovery' })
+  try {
+    await prompt.waitFor({ state: 'visible', timeout: 3000 })
+  } catch {
+    return
+  }
+  await page.getByRole('button', { name: 'Later', exact: true }).click()
+  await expect(prompt).toHaveCount(0)
+}
+
+test('import restores the exported schema and exact diagram state from a file', async () => {
+  const page = connection.page
+  await runWorkflow('project-import', async () => {
+    await dismissRecoveryPrompt(page)
+    const ready = await readReady()
+    await openExportWorkspace(page)
+    await clearExports(ready)
+    const before = await listExportFiles(ready)
+    await page.getByRole('button', { name: 'Export JSON' }).click()
+    await expect(page.getByTestId('export-status')).toContainText('Saved', { ignoreCase: true })
+    const exportPath = await waitForExportFile(ready, '.json', before)
+    const exportedText = await readFile(exportPath, 'utf8')
+    const exported = JSON.parse(exportedText) as FullExportDocument
+    expect(exported.exportKind).toBe('relatix-project')
+    expect(exported.project?.name).toBe('Relatix Manual Project')
+    expect(exported.layout.entities.length).toBeGreaterThanOrEqual(3)
+    expect(exported.layout.connectors.length).toBeGreaterThan(0)
+
+    const importTarget = path.join(ready.exportDir, 'import-target.json')
+    await writeFile(importTarget, exportedText, 'utf8')
+
+    await page
+      .locator('.app-sidebar')
+      .getByRole('button', { name: 'Projects', exact: true })
+      .click()
+    await expect(page.getByRole('heading', { name: 'Projects' })).toBeVisible()
+    await page.getByRole('button', { name: 'Import project' }).click()
+
+    const duplicate = await page.getByRole('dialog', { name: 'Import a duplicate project?' })
+    await expect(duplicate).toContainText('same exported identity')
+    await expect(duplicate).toContainText('Relatix Manual Project (imported)')
+    await page.getByRole('button', { name: 'Import as a new copy' }).click()
+
+    const banner = page.locator('.projects-page__import-success')
+    await expect(banner).toContainText('Imported “Relatix Manual Project (imported)”')
+    await dismissRecoveryPrompt(page)
+    await page
+      .getByRole('button', { name: 'Open imported Relatix Manual Project (imported)' })
+      .click()
+
+    await expect(page.getByLabel('Project name')).toHaveValue('Relatix Manual Project (imported)')
+    await switchView(page, 'Diagram')
+    const expectedPositions = ['CustomerRenamed', 'Order', 'Employee'].map((name) => {
+      const entityId = exported.schema.entities.find((entity) => entity.name === name)?.id
+      const bounds = exported.layout.entities.find((entry) => entry.elementId === entityId)?.bounds
+      return [name, bounds?.x] as const
+    })
+    expect(await getEntityPositions(page, ['CustomerRenamed', 'Order', 'Employee'])).toBe(
+      JSON.stringify(expectedPositions),
+    )
+    const viewport = await page.getByTestId('chen-diagram').evaluate((svg) => ({
+      viewBox: svg.getAttribute('viewBox'),
+    }))
+    expect(viewport.viewBox).toBeTruthy()
+
+    await openExportWorkspace(page)
+    await clearExports(ready)
+    const beforeReexport = await listExportFiles(ready)
+    await page.getByRole('button', { name: 'Export JSON' }).click()
+    await expect(page.getByTestId('export-status')).toContainText('Saved', { ignoreCase: true })
+    const reexportPath = await waitForExportFile(ready, '.json', beforeReexport)
+    const reexported = JSON.parse(await readFile(reexportPath, 'utf8')) as FullExportDocument
+    expect(reexported.project?.id).not.toBe(exported.project?.id)
+    expect(reexported.project?.name).toBe('Relatix Manual Project (imported)')
+    expect(reexported.layout.schemaDocumentId).toBe(exported.layout.schemaDocumentId)
+    expect(reexported.schema).toEqual(exported.schema)
+    expect(reexported.layout).toEqual(exported.layout)
+
+    await writeFile(importTarget, '{invalid-json', 'utf8')
+    await page
+      .locator('.app-sidebar')
+      .getByRole('button', { name: 'Projects', exact: true })
+      .click()
+    await page.getByRole('button', { name: 'Import project' }).click()
+    const failed = await page.getByRole('alertdialog', { name: 'Import failed' })
+    await expect(failed).toContainText('IMPORT_INVALID_JSON')
+    await page.getByRole('button', { name: 'Close', exact: true }).click()
+    await rm(importTarget, { force: true })
+
+    const screenshot = await capture(page, '07-project-import')
+    return {
+      screenshot,
+      importedSchemaDocumentId: reexported.layout.schemaDocumentId,
+      restoredEntities: exported.layout.entities.length,
+      restoredConnectors: exported.layout.connectors.length,
+    }
+  })
+  await assertCleanDiagnostics('project-import')
 })

@@ -34,7 +34,7 @@ The development server runs on port `5174`.
 ## Release & download configuration
 
 Status (verified 2026-12-13): the repository is public at
-`SuryavanshiNikhil/Relatix` with a published v0.1.0 GitHub Release carrying the
+`SuryavanshiNikhil/Relatix` with a published v0.1.1 GitHub Release carrying the
 Windows installer asset.
 
 The page resolves the latest published release from the public GitHub API

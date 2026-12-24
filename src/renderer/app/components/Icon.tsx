@@ -7,6 +7,7 @@ export type IconName =
   | 'diagram'
   | 'database'
   | 'download'
+  | 'upload'
   | 'settings'
   | 'wizard'
   | 'check'
@@ -61,6 +62,7 @@ const PATHS: Record<IconName, JSX.Element> = {
     </>
   ),
   download: <path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />,
+  upload: <path d="M12 15V3m0 0 4 4m-4-4L8 7M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />,
   settings: (
     <>
       <circle cx="12" cy="12" r="3" />

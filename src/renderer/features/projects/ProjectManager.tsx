@@ -2,6 +2,11 @@ import { useRef, useState, type JSX } from 'react'
 import { Icon } from '../../app/components/Icon'
 import { Modal } from '../../app/components/Modal'
 import { AppButton, EmptyState, Panel, StatusChip } from '../../app/components/ui'
+import type { ImportPreparation } from '../../services/projectImportService'
+import { FileService } from '../../services/fileService'
+import { ProjectImportService } from '../../services/projectImportService'
+import { projectStore } from '../../store/projectStore'
+import { toastStore } from '../../store/toastStore'
 import { useProjectStoreState } from '../../store/useProjectStore'
 import type { ProjectSummary } from '../../../preload/types'
 
@@ -9,6 +14,21 @@ export interface DeleteProjectResult {
   ok: boolean
   message?: string
 }
+
+interface ImportError {
+  code: string
+  message: string
+}
+
+interface ImportSuccess {
+  projectId: string
+  projectName: string
+  warning: string | null
+  renamed: boolean
+}
+
+const fileService = new FileService()
+const importService = new ProjectImportService()
 
 function formatTimestamp(value: string): string {
   const parsed = new Date(value)
@@ -37,7 +57,15 @@ export function ProjectManager({
   const [pendingDelete, setPendingDelete] = useState<ProjectSummary | null>(null)
   const [deleting, setDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState<string | null>(null)
+  const [importBusy, setImportBusy] = useState(false)
+  const [importError, setImportError] = useState<ImportError | null>(null)
+  const [duplicateImport, setDuplicateImport] = useState<(ImportPreparation & { ok: true }) | null>(
+    null,
+  )
+  const [importSuccess, setImportSuccess] = useState<ImportSuccess | null>(null)
   const cancelDeleteRef = useRef<HTMLButtonElement>(null)
+  const cancelImportErrorRef = useRef<HTMLButtonElement>(null)
+  const cancelDuplicateRef = useRef<HTMLButtonElement>(null)
   const projects = useProjectStoreState()
   const normalizedQuery = query.trim().toLowerCase()
   const visibleProjects = projects.projects.filter((project) => {
@@ -74,6 +102,81 @@ export function ProjectManager({
     }
   }
 
+  const commitImport = async (preparation: ImportPreparation, name: string): Promise<void> => {
+    if (!preparation.ok) {
+      return
+    }
+    const result = await importService.commit(
+      preparation.parsed,
+      name,
+      preparation.parsed.layoutFallbackReason,
+    )
+    if (!result.ok) {
+      setImportError({ code: result.code, message: result.message })
+      return
+    }
+    setDuplicateImport(null)
+    setImportSuccess({
+      projectId: result.project.id,
+      projectName: result.project.name,
+      warning: result.layoutFallbackReason,
+      renamed: result.renamed,
+    })
+    toastStore.push('success', 'Project imported', result.project.name)
+    if (result.layoutFallbackReason) {
+      toastStore.push('warning', 'Diagram layout regenerated', result.layoutFallbackReason)
+    }
+    onRefresh()
+  }
+
+  const processImportText = async (text: string): Promise<void> => {
+    await projectStore.list()
+    const preparation = importService.prepare(text, projectStore.getState().projects)
+    if (!preparation.ok) {
+      setImportError({ code: preparation.code, message: preparation.message })
+      return
+    }
+    if (preparation.conflict.identityMatch || preparation.conflict.nameMatch) {
+      setDuplicateImport({ ...preparation, ok: true })
+      return
+    }
+    await commitImport(preparation, preparation.parsed.name)
+  }
+
+  const startImport = async () => {
+    if (importBusy) {
+      return
+    }
+    setImportBusy(true)
+    setImportError(null)
+    setImportSuccess(null)
+    try {
+      const response = await fileService.openJson()
+      if (!response.ok) {
+        setImportError({ code: response.error.code, message: response.error.message })
+        return
+      }
+      if (response.data.canceled || response.data.text === undefined) {
+        return
+      }
+      await processImportText(response.data.text)
+    } finally {
+      setImportBusy(false)
+    }
+  }
+
+  const confirmDuplicateImport = async () => {
+    if (!duplicateImport || importBusy) {
+      return
+    }
+    setImportBusy(true)
+    try {
+      await commitImport(duplicateImport, duplicateImport.proposedName)
+    } finally {
+      setImportBusy(false)
+    }
+  }
+
   return (
     <section aria-label="Saved projects" className="page projects-page">
       <header className="page__header">
@@ -95,6 +198,15 @@ export function ProjectManager({
             Refresh list
           </AppButton>
           <AppButton
+            aria-label="Import project"
+            disabled={importBusy}
+            icon="upload"
+            onClick={() => void startImport()}
+            size="sm"
+          >
+            {importBusy ? 'Importing…' : 'Import project'}
+          </AppButton>
+          <AppButton
             aria-label="Create a new project"
             icon="plus"
             onClick={onNewProject}
@@ -112,6 +224,30 @@ export function ProjectManager({
           Projects are stored locally on this device.
         </span>
       </div>
+
+      {importSuccess ? (
+        <div className="projects-page__import-success" role="status">
+          <Icon name="check" size={16} />
+          <div>
+            <strong>Imported “{importSuccess.projectName}”</strong>
+            {importSuccess.renamed ? (
+              <p>The name was adjusted to avoid a conflict with an existing project.</p>
+            ) : null}
+            {importSuccess.warning ? <p>{importSuccess.warning}</p> : null}
+          </div>
+          <AppButton
+            aria-label={`Open imported ${importSuccess.projectName}`}
+            icon="chevron-right"
+            onClick={() => onOpenProject(importSuccess.projectId)}
+            size="sm"
+          >
+            Open imported project
+          </AppButton>
+          <button type="button" onClick={() => setImportSuccess(null)}>
+            Dismiss
+          </button>
+        </div>
+      ) : null}
 
       <Panel
         description="Search and open saved schemas with their saved diagram layout."
@@ -233,6 +369,71 @@ export function ProjectManager({
           open
           role="alertdialog"
           title={`Delete “${pendingDelete.name}”?`}
+        />
+      ) : null}
+
+      {duplicateImport && duplicateImport.ok ? (
+        <Modal
+          actions={
+            <>
+              <AppButton
+                aria-label="Import as a new copy"
+                disabled={importBusy}
+                icon="upload"
+                onClick={() => void confirmDuplicateImport()}
+                variant="primary"
+              >
+                {importBusy ? 'Importing…' : 'Import as a new copy'}
+              </AppButton>
+              <button
+                ref={cancelDuplicateRef}
+                type="button"
+                disabled={importBusy}
+                onClick={() => setDuplicateImport(null)}
+              >
+                Cancel
+              </button>
+            </>
+          }
+          description={
+            <>
+              {duplicateImport.conflict.identityMatch
+                ? `A saved project with the same exported identity (“${duplicateImport.conflict.identityMatch.name}”) already exists.`
+                : `A saved project named “${duplicateImport.conflict.nameMatch?.name}” already exists.`}{' '}
+              Existing projects are never overwritten. A new project will be created as{' '}
+              <strong>“{duplicateImport.proposedName}”</strong> with its own project ID; all
+              internal entity, attribute, relationship, and diagram references are preserved.
+            </>
+          }
+          initialFocusRef={cancelDuplicateRef}
+          onClose={() => {
+            if (!importBusy) {
+              setDuplicateImport(null)
+            }
+          }}
+          open
+          title="Import a duplicate project?"
+        >
+          {duplicateImport.parsed.layoutFallbackReason ? (
+            <p>{duplicateImport.parsed.layoutFallbackReason}</p>
+          ) : null}
+        </Modal>
+      ) : null}
+
+      {importError ? (
+        <Modal
+          actions={
+            <button ref={cancelImportErrorRef} type="button" onClick={() => setImportError(null)}>
+              Close
+            </button>
+          }
+          description={`${importError.code}: ${importError.message}`}
+          error={importError.message}
+          initialFocusRef={cancelImportErrorRef}
+          onClose={() => setImportError(null)}
+          open
+          role="alertdialog"
+          title="Import failed"
         />
       ) : null}
 

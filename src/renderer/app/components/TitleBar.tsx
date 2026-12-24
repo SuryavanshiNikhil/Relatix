@@ -27,7 +27,7 @@ export function TitleBar({
       <LogoMark size={30} variant="primary" />
       <span className="title-bar__brand-copy">
         <h1 className="visually-hidden">Relatix</h1>
-        <span className="title-bar__version">v0.1.0</span>
+        <span className="title-bar__version">v0.1.1</span>
       </span>
     </>
   )
