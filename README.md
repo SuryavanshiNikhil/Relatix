@@ -2,6 +2,8 @@
 
 Offline, rule-based Chen ER diagram generator for Windows.
 
+🌐 **Official Website for Download Latest Version:**  https://60887433.relatix-9hp.pages.dev/
+
 Phase 0 established the Electron shell, React/TypeScript renderer, FastAPI sidecar, and token-isolated IPC proxy. Phases 1 and 2 added the canonical ER schema, generated contracts, semantic validation, and deterministic SQL generation. Phase 3 Days 1-7 added layout contracts, project persistence/CRUD, both input methods, the interactive Chen diagram editor, ELK layout, save/recovery UX, and SVG/PNG/PDF/SQL/JSON exports. Packaging and final release verification remain pending.
 
 ## Prerequisites
