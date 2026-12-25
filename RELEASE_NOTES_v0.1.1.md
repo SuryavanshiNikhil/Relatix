@@ -43,8 +43,10 @@
 
 ## Installation / update
 
-- Download the `Relatix.Setup.0.1.1.exe` installer from the [GitHub Release v0.1.1](https://github.com/SuryavanshiNikhil/Relatix/releases/tag/v0.1.1).
-- Existing projects are not modified by installing the new version.
+- Download `Relatix.Setup.0.1.1.exe` from the [GitHub Release v0.1.1](https://github.com/SuryavanshiNikhil/Relatix/releases/tag/v0.1.1) or directly from [the installer asset](https://github.com/SuryavanshiNikhil/Relatix/releases/download/v0.1.1/Relatix.Setup.0.1.1.exe).
+- **Size:** 144,763,960 bytes (138.1 MB)
+- **SHA-256:** `b7d4cf09941a65a1bd1e74673c030548a4f84bcc82348aee40a78268b99ff21f`
+- Run the installer on Windows 10/11 x64 and follow the on-screen steps. Existing projects are not modified by installing the new version.
 
 ## Known limitations
 
