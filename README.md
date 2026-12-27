@@ -32,7 +32,8 @@ It is an offline desktop application built for students, developers, and databas
 
 ## Screenshots
 
-<!-- Add actual Relatix application screenshots here. -->
+![Uploading image.png…]()
+
 
 ## Installation
 
