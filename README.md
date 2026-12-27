@@ -1,18 +1,65 @@
 # Relatix
 
-Offline, rule-based Chen ER diagram generator for Windows.
+An offline desktop application for creating and managing Entity-Relationship (ER) diagrams using Chen notation.
 
-🌐 **Official Website for Download Latest Version:**  https://60887433.relatix-9hp.pages.dev/
+**Official Website:** https://60887433.relatix-9hp.pages.dev/
 
-Phase 0 established the Electron shell, React/TypeScript renderer, FastAPI sidecar, and token-isolated IPC proxy. Phases 1 and 2 added the canonical ER schema, generated contracts, semantic validation, and deterministic SQL generation. Phase 3 Days 1-7 added layout contracts, project persistence/CRUD, both input methods, the interactive Chen diagram editor, ELK layout, save/recovery UX, and SVG/PNG/PDF/SQL/JSON exports. Packaging and final release verification remain pending.
+**Download:** [Get the Latest Release](https://github.com/SuryavanshiNikhil/Relatix/releases/latest)
 
-## Prerequisites
+**Version:** v0.1.1  
+**Platform:** Windows 10/11 (64-bit)  
+**License:** Proprietary
 
-- Node.js 24.x
-- Python 3.13.x (3.12 is also supported by the approved runtime policy)
-- Windows 10/11 x64
+## About
 
-## Setup
+Relatix helps you design database structures visually. You can create entities, attributes, and relationships, organize your diagrams, validate your database structure, and generate SQL.
+
+It is an offline desktop application built for students, developers, and database designers.
+
+## Features
+
+- **ER Diagram Editor:** Create and edit diagrams using Chen notation.
+- **Project Creation:** Create projects using a guided wizard or manual builder.
+- **Entity Management:** Add entities, attributes, and relationships.
+- **Automatic Layout:** Arrange diagram elements automatically.
+- **Project Management:** Save, reopen, search, and manage projects.
+- **Import Project:** Import existing Relatix JSON projects while preserving diagram layouts.
+- **Validation:** Check database structures for errors.
+- **SQL Generation:** Generate SQL from your database design.
+- **Multiple Export Formats:** Export diagrams as PNG, SVG, and PDF.
+- **JSON Export:** Export projects for backup and sharing.
+- **Offline Support:** Work locally without requiring an internet connection.
+
+## Screenshots
+
+<!-- Add actual Relatix application screenshots here. -->
+
+## Installation
+
+1. Visit the [Official Website](https://60887433.relatix-9hp.pages.dev/).
+2. Download the latest Windows installer.
+3. Run the downloaded `.exe` file.
+4. Follow the installation instructions.
+5. Open Relatix and start creating your diagrams.
+
+## System Requirements
+
+- Windows 10 or Windows 11 (64-bit)
+- Node.js 24.x (development only)
+- Python 3.13.x (development only)
+
+## Development Setup
+
+If you want to run Relatix from its source code, follow these steps.
+
+### 1. Clone the Repository
+
+```powershell
+git clone https://github.com/SuryavanshiNikhil/Relatix.git
+cd Relatix
+```
+
+### 2. Install Dependencies
 
 ```powershell
 npm install
@@ -21,42 +68,98 @@ backend\.venv\Scripts\python.exe -m pip install --upgrade pip
 backend\.venv\Scripts\python.exe -m pip install -r backend\requirements.lock
 ```
 
-## Development
+### 3. Start the Application
 
 ```powershell
 npm run dev
 ```
 
-`npm run dev` is the only command needed to start development. `scripts/dev.mjs` validates the local Python environment, loads a gitignored `.env.development.local` (generating a secure token and free port when missing), starts the FastAPI backend, waits for `/api/v1/health`, and then starts Vite and Electron. Electron attaches to that backend through main-process-only environment variables so no duplicate backend is spawned; the renderer still uses only the allowlisted `api.request` IPC bridge and never receives the token. Packaged production keeps the approved per-launch token behavior.
+This command starts the backend, frontend, and Electron desktop application.
 
-The backend smoke check can be run without opening the UI:
+The development script automatically checks the local Python environment, loads the development configuration, starts the backend, and launches the application.
+
+### Backend Smoke Check
+
+To check whether the backend starts correctly without opening the application:
 
 ```powershell
 node scripts/dev.mjs --smoke
 ```
 
-## End-to-end verification
+## Testing
+
+Run the following commands to verify the application.
+
+**Run Tests:**
+
+```powershell
+npm test
+```
+
+**Type Checking:**
+
+```powershell
+npm run typecheck
+```
+
+**Linting:**
+
+```powershell
+npm run lint
+```
+
+**Contract Checks:**
+
+```powershell
+npm run check:contracts
+```
+
+**Build:**
+
+```powershell
+npm run build
+```
+
+**End-to-End Tests:**
 
 ```powershell
 npm run test:e2e
 ```
 
-`npm run test:e2e` starts the real app through `npm run dev -- --e2e`, attaches Playwright to Electron over CDP, and runs six serial workflows: startup/backend health, guided wizard, manual builder, live Chen diagram editing/layout/notation, SVG/PNG/PDF/SQL/JSON exports with validation gates and project reopening, and crash recovery with a forced Electron restart. E2E mode uses an isolated `e2e-artifacts/user-data` directory and backend database, and redirects native save dialogs to `e2e-artifacts/exports`; production native dialog and per-launch token behavior are unchanged. Reports, screenshots, and logs are written under `e2e-artifacts/` and `backend/dev-data/e2e-dev.log`.
+## Backend Packaging
 
-## Checks
-
-```powershell
-npm run typecheck
-npm run lint
-npm test
-npm run check:contracts
-npm run build
-```
-
-## Packaging preparation
+To build the backend executable:
 
 ```powershell
 npm run build:backend
 ```
 
-The backend is built as a one-folder PyInstaller sidecar at `backend\dist\relatix-backend`. The Electron Builder NSIS skeleton is configured in `package.json`; the Phase 0 spike does not produce a signed installer.
+The backend is packaged as a PyInstaller sidecar for the Windows desktop application.
+
+## Project Technology
+
+- Electron
+- React
+- TypeScript
+- FastAPI
+- Python
+- SQLite
+- ELK.js
+
+## License
+
+Copyright (c) 2026 Relatix. All rights reserved.
+
+This repository is proprietary. Public access to the source code does not grant permission to use, modify, redistribute, or commercially exploit the software.
+
+See the [LICENSE](LICENSE) file for details.
+
+## Release
+
+For the latest version, installer, and release notes, visit:
+
+[Relatix GitHub Releases](https://github.com/SuryavanshiNikhil/Relatix/releases)
+
+---
+
+**Relatix — Design your database visually.**
