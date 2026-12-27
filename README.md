@@ -30,11 +30,6 @@ It is an offline desktop application built for students, developers, and databas
 - **JSON Export:** Export projects for backup and sharing.
 - **Offline Support:** Work locally without requiring an internet connection.
 
-## Screenshots
-
-![Uploading image.png…]()
-
-
 ## Installation
 
 1. Visit the [Official Website](https://60887433.relatix-9hp.pages.dev/).
